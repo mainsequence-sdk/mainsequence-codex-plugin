@@ -239,3 +239,16 @@ test('an authentication failure during a scoped call keeps its cause in the refr
  await assert.rejects(service.invoke(dispatch,{...selected,releaseUid,tool:'metrics'}),{code:'CONTEXT_CHANGED',message:/\(AUTH_REJECTED: The MCP endpoint returned HTTP 401\.\)/});
  await assert.rejects(service.view(f.dispatch,{...selected,view:'connections'}),{code:'CONTEXT_CHANGED'},'the context is dropped after an authentication failure');
 });
+
+test('a locked credential store opens a recoverable panel without a context or environment request', async () => {
+  const calls = [];
+  const state = await createDiscovery().status(async request => {
+    calls.push(request.action);
+    return { status: 'failure', error: { code: 'KEYRING_LOCKED' }, summary: 'Login keyring is locked.' };
+  });
+  assert.deepEqual(calls, ['auth-status']);
+  assert.deepEqual(state.issue, { code: 'KEYRING_LOCKED', message: 'Login keyring is locked.' });
+  assert.equal(state.contextId, null);
+  assert.deepEqual(state.environments, []);
+  assert.equal(state.account.checked, false);
+});

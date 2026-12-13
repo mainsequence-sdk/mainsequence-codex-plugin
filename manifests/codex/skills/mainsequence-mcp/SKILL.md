@@ -48,7 +48,9 @@ The standalone runner checks current release access, acquires a short-lived rele
 
 The existing Main Sequence developer session supplies authentication. Project credentials are acquired privately and never persisted or printed. Do not read a credential store, copy Codex tokens, paste tokens into conversation, or pass credentials as command arguments.
 
-If no usable developer session exists, explain that Main Sequence sign-in is required. With the user's authorization, the existing runner login --backend URL opens the hosted browser sign-in. A configured central Codex MCP connection does not by itself establish a developer machine session.
+If mainsequence_open returns an issue or a tool fails with KEYRING_LOCKED, explain that the desktop keyring is blocking the saved login. Show the recovery instructions in the result. Never ask for a password in chat. After the user unlocks the keyring, use Retry connection or call mainsequence_open again. Do not replay a failed write.
+
+If the session check succeeds and no usable developer session exists, explain that Main Sequence sign-in is required. With the user's authorization, the existing runner login --backend URL opens the hosted browser sign-in. A configured central Codex MCP connection does not by itself establish a developer machine session.
 
 Report success only from a successful action result. A tool error may contain useful structuredContent or content; preserve its meaning. For effects.state = partial-or-uncertain, explain that the operation may have run and check its outcome before retrying. Cancellation or a lost response does not undo a remote write.
 

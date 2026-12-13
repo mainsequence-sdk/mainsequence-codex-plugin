@@ -589,3 +589,40 @@ test('a running deployment re-reads every 10 s only while shown and visible, end
   assert.doesNotMatch(flatten(ui.el('results')), /Auto-refresh/);
   assert.ok(button(ui, 'results', '← Deployments'), 'the run keeps its way back');
 });
+
+test('locked login explains recovery on every tab and retries the session without signing in', async () => {
+  let locked = true;
+  const calls = [];
+  const ui = await panel(async (name, args) => {
+    calls.push(name);
+    if (name === 'mainsequence_open') return locked
+      ? { issue: { code: 'KEYRING_LOCKED', message: 'Unlock Login. If no prompt appears, save your work.' }, account: {}, environments: [], contextId: null, messagingAvailable: true }
+      : { ...status, selectedEnvironmentUid: 'env-a' };
+    return page('Available again');
+  });
+  assert.equal(ui.el('account').textContent, 'Keyring locked');
+  assert.match(flatten(ui.el('results')), /If no prompt appears/);
+  assert.doesNotMatch(flatten(ui.el('results')), /Sign in/);
+  await ui.el('home-tab').onclick();
+  await button(ui, 'results', 'Retry connection').onclick();
+  assert.equal(ui.el('account').textContent, 'Keyring locked');
+  assert.match(ui.el('notice').textContent, /Still locked/);
+  assert.deepEqual(calls.filter(n => n !== 'mainsequence_plugin'), ['mainsequence_open', 'mainsequence_open']);
+  await ui.el('agents-tab').onclick();
+  locked = false;
+  await button(ui, 'results', 'Retry connection').onclick();
+  assert.equal(ui.el('account').textContent, 'Analyst');
+  assert.match(flatten(ui.el('results')), /Available again/);
+  assert.equal(ui.el('environment').value, 'env-a');
+});
+
+test('a keyring locked while browsing clears the old view and offers retry', async () => {
+  const ui = await panel(async name => {
+    if (name === 'mainsequence_open') return status;
+    throw Object.assign(new Error('Unlock Login.'), { code: 'KEYRING_LOCKED' });
+  });
+  ui.el('environment').value = 'env-a'; await ui.el('environment').onchange();
+  assert.equal(ui.el('environment').disabled, true);
+  assert.equal(ui.el('account').textContent, 'Keyring locked');
+  assert.ok(button(ui, 'results', 'Retry connection'));
+});

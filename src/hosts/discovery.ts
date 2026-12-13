@@ -48,10 +48,14 @@ export function createDiscovery(dependencies?: {
   }
   async function status(dispatch: Dispatch, conversationId?: string) {
     prune();
-    const local = account(success(await dispatch({ action: 'auth-status' })));
-    const base = { account: local, environments: [] as { uid: string; name: string; isProduction: boolean }[], contextId: null as string | null, issue: null as { code: string; message: string } | null };
-    if (!local.authenticated) return base;
+    // Keep the panel mountable when the very first session read fails. No
+    // scoped context is issued until the account has actually been verified.
+    const unavailable = account({ backend: '', authenticated: false, source: 'none', persistence: 'unavailable', store: null });
+    const base = { account: unavailable, environments: [] as { uid: string; name: string; isProduction: boolean }[], contextId: null as string | null, issue: null as { code: string; message: string } | null };
     try {
+      const local = account(success(await dispatch({ action: 'auth-status' })));
+      base.account = local;
+      if (!local.authenticated) return base;
       const verified = account(success(await dispatch({ action: 'auth-status', backend: local.backend, check: true })));
       base.account = verified;
       if (!verified.authenticated || !verified.username) throw new DiscoveryError('NOT_AUTHENTICATED', 'Sign in to MainSequence to browse agents and tools.');
@@ -67,6 +71,7 @@ export function createDiscovery(dependencies?: {
         selectedEnvironmentUid: available.some(environment => environment.uid === selected) ? selected : null };
     } catch (error) {
       if (!(error instanceof DiscoveryError)) throw error;
+      if (base.account === unavailable && !['KEYRING_LOCKED', 'STORE_ERROR', 'STORE_UNAVAILABLE'].includes(error.code)) throw error;
       return { ...base, issue: { code: error.code, message: error.message } };
     }
   }

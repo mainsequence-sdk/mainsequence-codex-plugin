@@ -22,10 +22,13 @@ function published() {
   return view.status === 0 && view.stdout.trim() === pin;
 }
 function buildFromSource(temporary) {
-  const ref = process.env.DEVTOOLS_SOURCE_REF || `v${pin}`;
+  // Pre-release source is immutable. Once published, npm ci checks the same integrity.
+  const ref = process.env.DEVTOOLS_SOURCE_REF || (pin === '0.3.24' ? '88264747e6f50a1285b97008b0b8b5fb4dd3dee1' : `v${pin}`);
   const checkout = path.join(temporary, 'devtools');
   console.log(`devtools ${pin} is not on the registry; building it from ${repository} at ${ref}.`);
-  run('git', ['clone', '--quiet', '--depth', '1', '--branch', ref, repository, checkout]);
+  run('git', ['init', '--quiet', checkout]);
+  run('git', ['fetch', '--quiet', '--depth', '1', repository, ref], { cwd: checkout });
+  run('git', ['checkout', '--quiet', '--detach', 'FETCH_HEAD'], { cwd: checkout });
   const built = JSON.parse(fs.readFileSync(path.join(checkout, 'package.json'), 'utf8'));
   if (built.version !== pin) throw new Error(`${ref} declares devtools ${built.version}, but this package pins ${pin}.`);
   run('npm', ['ci', '--ignore-scripts'], { cwd: checkout });
