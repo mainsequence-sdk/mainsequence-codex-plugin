@@ -19,35 +19,46 @@ Vite + React repositories need npm; local image builds need Docker with buildx. 
 runs on macOS and Linux. On Windows the shared sign-in cannot be kept between sessions, so
 the plugin is not supported there yet.
 
-```sh
-codex plugin marketplace add mainsequence-sdk/mainsequence-codex-plugin
-codex plugin add mainsequence@mainsequence
-```
-
-Or ask Codex to run them for you, in a chat in the desktop app or the CLI:
+Install it from a chat, in the Codex desktop app or the CLI. Send:
 
 ```text
 Install the MainSequence plugin: run `codex plugin marketplace add mainsequence-sdk/mainsequence-codex-plugin`, then `codex plugin add mainsequence@mainsequence`.
 ```
 
-Both commands download from the network, which Codex's default sandbox blocks, so Codex
-asks for your approval to run each one outside the sandbox.
+![Installing MainSequence from a Codex chat: send the message, choose Yes, proceed for each command, trust the hook and start a new chat](docs/images/install-from-chat.svg)
+
+1. Both commands download from the network, which Codex's default sandbox blocks, so
+   Codex asks before each one: "Would you like to run the following command?" Choose
+   **Yes, proceed**.
+2. Codex adds the `mainsequence` marketplace from this repository and installs the
+   plugin.
+3. Review and trust the plugin's hook: `/hooks` in the CLI, or the hook prompt in the
+   desktop app. Installation does not trust hooks, and `/ms` commands do not run until
+   the hook is trusted.
+4. Start a new chat, or toggle MainSequence off and on in the desktop Plugins settings to
+   reload an existing chat. The chat that ran the install needs this too.
+
+From a terminal, run the same two commands, then do steps 3 and 4:
+
+```sh
+codex plugin marketplace add mainsequence-sdk/mainsequence-codex-plugin
+codex plugin add mainsequence@mainsequence
+```
 
 Codex installs the published npm package without running lifecycle scripts. The archive
 contains the compiled plugin and the exact MainSequence developer tooling it was built
-with, so nothing else is downloaded or built. Then:
-
-1. Review and trust the plugin's hook: `/hooks` in the CLI, or the hook prompt in the
-   desktop app. Installation does not trust hooks, and `/ms` commands do not run until
-   the hook is trusted. Installing from a chat does not trust it either.
-2. Start a new chat, or toggle MainSequence off and on in the desktop Plugins settings to
-   reload an existing chat. The chat that ran the install needs this too.
+with, so nothing else is downloaded or built.
 
 The panel header always shows the plugin's version and whether a newer one is published.
 **Update to …** asks first, then runs Codex's own plugin commands; start a new chat to use
 the new version. If those commands cannot run from the chat, the panel shows them to run
-yourself. To update from a terminal, refresh the marketplace and reinstall the entry, then
-start a new chat:
+yourself. To update from a chat, send:
+
+```text
+Update the MainSequence plugin: run `codex plugin marketplace upgrade mainsequence`, then `codex plugin add mainsequence@mainsequence`.
+```
+
+From a terminal, run the same two commands, then start a new chat:
 
 ```sh
 codex plugin marketplace upgrade mainsequence

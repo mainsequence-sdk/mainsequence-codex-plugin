@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="900" height="800" viewBox="0 0 900 800" role="img" aria-labelledby="title desc">
+  <title id="title">Installing MainSequence from a Codex chat</title>
+  <desc id="desc">In the Codex CLI you send the install message. Codex asks "Would you like to run the following command?" for codex plugin marketplace add mainsequence-sdk/mainsequence-codex-plugin and you choose Yes, proceed; it asks the same for codex plugin add mainsequence@mainsequence. Codex reports the marketplace and the plugin added. Then you trust the plugin's hook with /hooks and start a new chat.</desc>
+  <style>
+    .mono { white-space: pre; font-family: SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: 13px; }
+    .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .fg { fill: #e6e6e6; }
+    .dim { fill: #8b8b8b; }
+    .sel { fill: #5fd7ff; }
+    .badge { font-size: 13px; font-weight: 700; fill: #0f0f0f; }
+  </style>
+
+  <!-- Terminal window -->
+  <rect x="0.5" y="0.5" width="899" height="799" rx="12" fill="#0f0f0f" stroke="#3a3a3a"/>
+  <path d="M0.5 40 V12.5 A12 12 0 0 1 12.5 0.5 H887.5 A12 12 0 0 1 899.5 12.5 V40 Z" fill="#2a2a2a"/>
+  <circle cx="22" cy="20" r="6" fill="#ff5f57"/><circle cx="42" cy="20" r="6" fill="#febc2e"/><circle cx="62" cy="20" r="6" fill="#28c840"/>
+  <text x="450" y="25" text-anchor="middle" class="sans" font-size="13" fill="#b0b0b0">codex — my-project</text>
+
+  <!-- Codex header -->
+  <rect x="30" y="58" width="330" height="70" rx="6" fill="none" stroke="#4a4a4a"/>
+  <text x="46" y="84" class="mono fg"><tspan class="dim">&gt;_</tspan> <tspan font-weight="700">OpenAI Codex</tspan></text>
+  <text x="46" y="112" class="mono dim">directory: ~/my-project</text>
+
+  <!-- 1. You send the message -->
+  <rect x="30" y="148" width="840" height="56" fill="#262626"/>
+  <text x="44" y="171" class="mono fg"><tspan font-weight="700">›</tspan> Install the MainSequence plugin: run `codex plugin marketplace add</text>
+  <text x="44" y="193" class="mono fg">  mainsequence-sdk/mainsequence-codex-plugin`, then `codex plugin add mainsequence@mainsequence`.</text>
+  <circle cx="16" cy="176" r="11" fill="#5fd7ff"/><text x="16" y="181" text-anchor="middle" class="sans badge">1</text>
+
+  <text x="44" y="236" class="mono fg"><tspan class="dim">•</tspan> Both commands download from the network, so I'll ask to run them outside the sandbox.</text>
+
+  <!-- 2. Codex asks; you choose Yes, proceed -->
+  <rect x="30" y="254" width="840" height="150" rx="6" fill="none" stroke="#5fd7ff" stroke-opacity="0.55"/>
+  <text x="46" y="280" class="mono fg" font-weight="700">Would you like to run the following command?</text>
+  <text x="46" y="308" class="mono fg">$ codex plugin marketplace add mainsequence-sdk/mainsequence-codex-plugin</text>
+  <text x="46" y="338" class="mono sel" font-weight="700">› 1. Yes, proceed</text>
+  <text x="46" y="360" class="mono dim">  2. Yes, and don't ask again for this command in this session</text>
+  <text x="46" y="382" class="mono dim">  3. No, and tell Codex what to do differently</text>
+  <circle cx="16" cy="333" r="11" fill="#5fd7ff"/><text x="16" y="338" text-anchor="middle" class="sans badge">2</text>
+
+  <!-- 3. The commands run -->
+  <text x="44" y="438" class="mono fg"><tspan class="dim">•</tspan> <tspan font-weight="700">Ran</tspan> codex plugin marketplace add mainsequence-sdk/mainsequence-codex-plugin</text>
+  <text x="44" y="460" class="mono dim" font-size="12">  └ Added marketplace `mainsequence` from</text>
+  <text x="44" y="478" class="mono dim" font-size="12">    https://github.com/mainsequence-sdk/mainsequence-codex-plugin.git.</text>
+  <text x="44" y="510" class="mono fg"><tspan class="dim">•</tspan> <tspan font-weight="700">Ran</tspan> codex plugin add mainsequence@mainsequence</text>
+  <text x="44" y="532" class="mono dim" font-size="12">  └ Added plugin `mainsequence` from marketplace `mainsequence`.</text>
+  <text x="560" y="510" class="sans" font-size="12" fill="#8b8b8b">(asked and allowed the same way)</text>
+  <circle cx="16" cy="474" r="11" fill="#5fd7ff"/><text x="16" y="479" text-anchor="middle" class="sans badge">3</text>
+
+  <!-- 4. Trust the hook, start a new chat -->
+  <text x="44" y="572" class="mono fg"><tspan class="dim">•</tspan> MainSequence is installed. Review and trust its hook with /hooks, then start</text>
+  <text x="44" y="594" class="mono fg">  a new chat; /ms opens the MainSequence panel.</text>
+  <circle cx="16" cy="577" r="11" fill="#5fd7ff"/><text x="16" y="582" text-anchor="middle" class="sans badge">4</text>
+
+  <!-- Composer -->
+  <rect x="30" y="624" width="840" height="48" fill="#262626"/>
+  <text x="44" y="653" class="mono"><tspan class="fg" font-weight="700">›</tspan> <tspan class="dim">Ask Codex to do anything</tspan></text>
+
+  <line x1="30" y1="708" x2="870" y2="708" stroke="#2a2a2a"/>
+  <text x="30" y="736" class="sans" font-size="12" fill="#8b8b8b">1 Send the message · 2 Choose "Yes, proceed" for each command · 3 Codex adds the marketplace and the plugin</text>
+  <text x="30" y="758" class="sans" font-size="12" fill="#8b8b8b">4 Trust the hook with /hooks (or the hook prompt in the desktop app) and start a new chat</text>
+</svg>
