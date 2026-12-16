@@ -24,15 +24,24 @@ codex plugin marketplace add mainsequence-sdk/mainsequence-codex-plugin
 codex plugin add mainsequence@mainsequence
 ```
 
+Or ask Codex to run them for you, in a chat in the desktop app or the CLI:
+
+```text
+Install the MainSequence plugin: run `codex plugin marketplace add mainsequence-sdk/mainsequence-codex-plugin`, then `codex plugin add mainsequence@mainsequence`.
+```
+
+Both commands download from the network, which Codex's default sandbox blocks, so Codex
+asks for your approval to run each one outside the sandbox.
+
 Codex installs the published npm package without running lifecycle scripts. The archive
 contains the compiled plugin and the exact MainSequence developer tooling it was built
 with, so nothing else is downloaded or built. Then:
 
 1. Review and trust the plugin's hook: `/hooks` in the CLI, or the hook prompt in the
    desktop app. Installation does not trust hooks, and `/ms` commands do not run until
-   the hook is trusted.
+   the hook is trusted. Installing from a chat does not trust it either.
 2. Start a new chat, or toggle MainSequence off and on in the desktop Plugins settings to
-   reload an existing chat.
+   reload an existing chat. The chat that ran the install needs this too.
 
 The panel header always shows the plugin's version and whether a newer one is published.
 **Update to …** asks first, then runs Codex's own plugin commands; start a new chat to use
