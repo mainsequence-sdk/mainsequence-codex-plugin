@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const readline = require('node:readline');
 const { spawn } = require('node:child_process');
-const { saveSession, mainSequenceStateDirectory } = require('@dev-mainsequence/devtools');
+const { saveSession, readSession, mainSequenceStateDirectory } = require('@dev-mainsequence/devtools');
 const { fixtureBackend } = require('./helpers.cjs');
 const { fileStore } = require('./fixture-machine.cjs');
 
@@ -108,7 +108,9 @@ test('on a machine signed in from another tool, Codex asks for one sign-in of it
   assert.equal(before.account.authenticated, false);
   assert.equal(before.contextId, null);
   assert.equal(before.issue, null);
-  assert.deepEqual(backend.calls, [], 'no request is made with the other tool\'s sign-in');
+  assert.deepEqual(backend.calls, [], 'no request is made with the other tool\'s sign-in, and nothing is revoked');
+  // A refused request never signs the other tools out: their saved session is untouched.
+  assert.deepEqual(readSession(fileStore(store), backend.backend), { username: 'Zoë', access: 'fixture-access-1', refresh: 'fixture-refresh-0' });
 
   assert.match(await ms(`login --backend ${backend.backend}`), /^MainSequence · Sign in\n\nSigned in as Zoë\n/);
   assert.equal((await opened())[0].searchParams.get('client_id'), CLIENT_ID);
