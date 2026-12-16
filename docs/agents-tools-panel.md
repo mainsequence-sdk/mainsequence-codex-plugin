@@ -138,6 +138,16 @@ dispatch are never retried; after a process dies during send, or a transport res
 ambiguous, the request is **uncertain** and resend is blocked. A new request must never be
 used to bypass an uncertain one.
 
+Client id: every devtools session and dispatcher the plugin builds names the client id
+`mainsequence-codex-plugin`, so the authorize URL and the token exchange of a sign-in from
+the panel, `mainsequence_settings` or `/ms login` carry it. On a machine where another
+MainSequence tool is signed in with the shared session and Codex has not, devtools reports
+`authenticated: false` with `clientSignInRequired: true` and refuses requests with
+`NOT_AUTHENTICATED` until Codex signs in once. The panel then shows the account signed out
+and offers **Sign in with browser**; `/ms auth-status` and `/ms status` say "Not signed in
+from Codex yet" and point to `/ms login`. After that sign-in, which devtools records in
+`client-sign-ins.json` beside the shared state, every later process uses the shared session.
+
 Login end: a saved login ends at a fixed moment, its refresh token's expiry, which
 devtools reports as `sessionEndsAt` in `auth-status`; renewing does not move it.
 `mainsequence_open` returns it with the account. From a day before, the header's account

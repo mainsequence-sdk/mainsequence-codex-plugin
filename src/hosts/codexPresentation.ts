@@ -109,7 +109,12 @@ function loginEnd(session: Record<string, unknown>, now = Date.now()): { notice:
 }
 
 function account(value: unknown): string[] {
-  const session = record(value), end = loginEnd(session);
+  const session = record(value);
+  // Another MainSequence tool signed in on this machine, and Codex has not signed in with its own
+  // client id yet. The shared session's source and end do not apply to Codex until it has.
+  if (session.clientSignInRequired) return ['Not signed in from Codex yet', 'Sign in once: /ms login. The MainSequence tools already signed in stay signed in.',
+    ...(session.backend ? [`Backend: ${singleLine(session.backend)}`] : [])];
+  const end = loginEnd(session);
   const username = typeof session.username === 'string' && session.username ? ` as ${singleLine(session.username)}` : '';
   const lines = [session.authenticated ? `Signed in${username}` : 'Not signed in'];
   if (end.notice) lines.push(end.notice);
