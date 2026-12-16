@@ -13,8 +13,10 @@ All three share one saved session on your machine with the `mainsequence` and
 
 ## Install
 
-You need the Codex desktop app or the Codex CLI, Node 22 or newer on your `PATH`, and a
-MainSequence account. Repository setup needs Git and SSH; Python repositories need `uv`,
+You need the Codex desktop app or the Codex CLI and a MainSequence account. You don't need
+to install Node.js: the plugin uses a Node.js 22 or newer already on the machine, or
+downloads the official Node.js once (about 30 MB, checked against a pinned SHA-256) and
+keeps it for MainSequence alone, shared with the Claude Desktop plugin. Repository setup needs Git and SSH; Python repositories need `uv`,
 Vite + React repositories need npm; local image builds need Docker with buildx. The plugin
 runs on macOS and Linux. On Windows the shared sign-in cannot be kept between sessions, so
 the plugin is not supported there yet.
@@ -179,7 +181,9 @@ tool uses.
   `mainsequence_tools` / `mainsequence_call_tool`.
 - **A project tool times out.** Cold project MCPs are slow on their first call; the plugin
   allows up to five minutes. Check the project's deployment in **Deployments**.
-- **Codex cannot start the plugin.** Node 22 or newer must be on the `PATH` Codex uses.
+- **Codex cannot start the plugin.** The first start downloads Node.js unless the machine
+  has Node.js 22 or newer, so it needs a connection to `nodejs.org`. Without one, install
+  Node.js 22 or newer, or set `MAINSEQUENCE_NODE` to a Node.js 22 or newer for Codex.
   **Settings** shows runtime diagnostics.
 
 ## Development

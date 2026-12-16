@@ -205,7 +205,8 @@ test('built plugin is self-contained and works outside the checkout, including p
   assert.equal(await fs.stat(path.join(target, 'plugin.json')).then(()=>true).catch(()=>false), false);
   assert.equal(await fs.stat(path.join(target, 'node_modules')).then(()=>true).catch(()=>false), false);
   const hooks = JSON.parse(await fs.readFile(path.join(target, 'hooks/hooks.json')));
-  assert.equal(hooks.hooks.UserPromptSubmit[0].hooks[0].command, 'node "${PLUGIN_ROOT}/dist/runner.js" --codex-hook');
+  assert.equal(hooks.hooks.UserPromptSubmit[0].hooks[0].command, '/bin/sh "${PLUGIN_ROOT}/runtime/mainsequence-node.sh" "${PLUGIN_ROOT}/dist/runner.js" --codex-hook');
+  assert.doesNotMatch(hooks.description, /Node/, 'nobody installs Node.js first');
   assert.equal(hooks.hooks.UserPromptSubmit[0].matcher, undefined);
   const help = spawnSync(process.execPath, [path.join(target, 'dist/runner.js'), '--help'], { cwd: temporary, encoding: 'utf8' });
   assert.equal(help.status, 0); assert.match(help.stdout, /MainSequence developer tooling/);

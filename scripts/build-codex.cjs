@@ -58,6 +58,13 @@ for (const name of ['LICENSE', 'NOTICE']) {
   fs.copyFileSync(path.join(root, name), path.join(target, name));
   fs.copyFileSync(path.join(coreRoot, name), path.join(target, 'dist/vendor/devtools', name));
 }
+// Devtools' Node launcher: the MCP server and the prompt hook start through it, on a Node.js 22+
+// on the machine or the official build it downloads once (see .mcp.json and hooks/hooks.json).
+const launcher = path.join(coreRoot, 'runtime/mainsequence-node.sh');
+if (!fs.existsSync(launcher)) throw new Error(`${core.name}@${core.version} has no runtime/mainsequence-node.sh; the plugin needs devtools with the Node launcher.`);
+fs.mkdirSync(path.join(target, 'runtime'), { recursive: true });
+fs.copyFileSync(launcher, path.join(target, 'runtime/mainsequence-node.sh'));
+fs.chmodSync(path.join(target, 'runtime/mainsequence-node.sh'), 0o755);
 fs.writeFileSync(path.join(target, 'dist/vendor/devtools/package.json'), JSON.stringify({ name: core.name, version: core.version, main: './index.js' }, null, 2) + '\n');
 // Ship product documentation only; historical experiments stay in the repository.
 for (const file of pkg.files.filter(file => file.startsWith('docs/'))) {
@@ -70,7 +77,7 @@ fs.writeFileSync(path.join(target, 'build-info.json'), JSON.stringify({ version:
 // Codex 0.159.2 skips hooks for Agent Plugins root manifests. Ship its supported
 // compatibility entry point; a root plugin.json would take precedence and disable it.
 fs.rmSync(path.join(root, 'plugin.json'), { force: true });
-for (const name of ['dist', '.mcp.json', '.codex-plugin', 'hooks', 'skills', 'assets', 'build-info.json']) {
+for (const name of ['dist', 'runtime', '.mcp.json', '.codex-plugin', 'hooks', 'skills', 'assets', 'build-info.json']) {
   fs.rmSync(path.join(root, name), { recursive: true, force: true });
   fs.cpSync(path.join(target, name), path.join(root, name), { recursive: true });
 }

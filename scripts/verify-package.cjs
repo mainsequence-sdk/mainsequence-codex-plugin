@@ -19,7 +19,7 @@ async function main() {
     const info = JSON.parse(await fs.readFile(path.join(installed, 'build-info.json'), 'utf8'));
     if (manifest.name !== 'mainsequence' || manifest.version !== metadata.version || manifest.hooks !== './hooks/hooks.json' || manifest.skills !== './skills/' || manifest.mcpServers !== './.mcp.json') throw new Error('The npm artifact must contain the versioned Codex compatibility manifest.');
     if (info.devtools.version !== metadata.dependencies['@dev-mainsequence/devtools']) throw new Error('build-info must record the pinned devtools version.');
-    for (const required of ['.mcp.json', 'dist/panel-server.js', 'dist/hosts/discovery.js', 'dist/hosts/panel/panel.html', 'hooks/hooks.json', 'skills/ms/SKILL.md', 'skills/ms/agents/openai.yaml', 'skills/ms/assets/mainsequence-icon.png', 'skills/mainsequence-mcp/SKILL.md', 'assets/mainsequence-icon.svg', 'dist/runner.js', 'dist/hosts/codex.js', 'dist/hosts/codexPresentation.js', 'dist/vendor/devtools/index.js', 'dist/vendor/devtools/shared/mcp.js', 'dist/vendor/devtools/package.json', 'dist/vendor/devtools/LICENSE', 'docs/conversational-mcp.md', 'README.md', 'LICENSE', 'NOTICE']) {
+    for (const required of ['.mcp.json', 'runtime/mainsequence-node.sh', 'dist/panel-server.js', 'dist/hosts/discovery.js', 'dist/hosts/panel/panel.html', 'hooks/hooks.json', 'skills/ms/SKILL.md', 'skills/ms/agents/openai.yaml', 'skills/ms/assets/mainsequence-icon.png', 'skills/mainsequence-mcp/SKILL.md', 'assets/mainsequence-icon.svg', 'dist/runner.js', 'dist/hosts/codex.js', 'dist/hosts/codexPresentation.js', 'dist/vendor/devtools/index.js', 'dist/vendor/devtools/shared/mcp.js', 'dist/vendor/devtools/package.json', 'dist/vendor/devtools/LICENSE', 'docs/conversational-mcp.md', 'README.md', 'LICENSE', 'NOTICE']) {
       if (!await exists(path.join(installed, required))) throw new Error('The npm artifact must contain ' + required);
     }
     for (const removed of ['experiments', 'docs/codex-host-probe-results.md', 'docs/codex-desktop-parity-plan.md', 'plugin.json', 'node_modules', 'build', 'codex', 'src', 'dist/vendor/devtools/hosts']) {
@@ -28,7 +28,7 @@ async function main() {
     const vendored = JSON.parse(await fs.readFile(path.join(installed, 'dist/vendor/devtools/package.json'), 'utf8'));
     if (vendored.version !== info.devtools.version) throw new Error('The vendored devtools version must match build-info.');
     const hooks = JSON.parse(await fs.readFile(path.join(installed, 'hooks/hooks.json'), 'utf8'));
-    if (hooks.hooks.UserPromptSubmit[0].hooks[0].command !== 'node "${PLUGIN_ROOT}/dist/runner.js" --codex-hook') throw new Error('The hook must run the bundled runner.');
+    if (hooks.hooks.UserPromptSubmit[0].hooks[0].command !== '/bin/sh "${PLUGIN_ROOT}/runtime/mainsequence-node.sh" "${PLUGIN_ROOT}/dist/runner.js" --codex-hook') throw new Error('The hook must run the bundled runner through the Node launcher.');
     const runner = path.join(installed, 'dist/runner.js');
     const env = { PATH: process.env.PATH, HOME: temporary };
     const help = spawnSync(process.execPath, [runner, '--help'], { cwd: temporary, env, encoding: 'utf8' });
