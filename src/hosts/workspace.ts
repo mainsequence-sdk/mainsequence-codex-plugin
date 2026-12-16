@@ -4,6 +4,7 @@ import { createDevTools, createNodeHost, createSessionService, bindSessionAccoun
   createDeployments, readDesktopPreferences, writeWorkspacePreferences, RepositoryClient, safeSlug, ToolingError, type ActionResult,
   type ActionRequest, type ProjectOperationRequest, type DeploymentRequest, type SessionLock } from '@dev-mainsequence/devtools';
 import { createDiscovery, type Dispatch, DiscoveryError } from './discovery';
+import { CLIENT_ID } from './clientId';
 type Row = Record<string, unknown>;
 type Job = { id: string; action: string; context: string; status: 'running' | 'success' | 'failure' | 'cancelled'; progress: string; startedAt: string; result?: ActionResult; owner: string; controller: AbortController };
 const READ = new Set(['status','resolve','sdk-status','local-repositories','delete-local-preview','docker-preview','devcontainer-preview','deployment-history','deployment-run','deployment-logs','deployment-release-history','deployment-active','deployment-wait','update-sdk','install-skills']);
@@ -17,15 +18,15 @@ export function createWorkspace(discovery: ReturnType<typeof createDiscovery>, d
     if(dependencies.execute) return dependencies.execute(action,args,scope,environmentUid,signal,progress);
     const host = createNodeHost(progress);
     host.openFolder = async root => { if (!await host.openBrowser(pathToFileURL(root).href)) throw new ToolingError('BROWSER_FAILED','The folder could not open.'); };
-    const originalSession = createSessionService(host, { signal, fetch:dependencies.fetch, sessionLock:dependencies.sessionLock });
+    const originalSession = createSessionService(host, { signal, fetch:dependencies.fetch, sessionLock:dependencies.sessionLock, clientId:CLIENT_ID });
     const session = await bindSessionAccount(originalSession, scope.backend, scope.account);
     const input = { ...args, action, backend: scope.backend, expectedAccount: scope.account, environmentUid };
     let result: ActionResult;
-    if (action.startsWith('deployment-')) result = await createDeployments({host,signal,fetch:dependencies.fetch, sessionLock:dependencies.sessionLock}).dispatch(input as DeploymentRequest);
+    if (action.startsWith('deployment-')) result = await createDeployments({host,signal,fetch:dependencies.fetch, sessionLock:dependencies.sessionLock, clientId:CLIENT_ID}).dispatch(input as DeploymentRequest);
     else if (PROJECT_OPERATION_ACTIONS.has(action)) result = await createProjectOperations({ host, signal }).dispatch(input as unknown as ProjectOperationRequest);
     // Organization actions bind expectedAccount inside devtools. A scoped session
     // cannot be bound again; legacy project actions still need the scoped wrapper.
-    else result = await createDevTools({ host, session: action.startsWith('organization-') ? originalSession : session, signal, fetch:dependencies.fetch, sessionLock:dependencies.sessionLock }).dispatch({ ...input, ...(action === 'organization-project-setup' ? { instructionsFile: 'AGENTS.md' } : {}) } as ActionRequest);
+    else result = await createDevTools({ host, session: action.startsWith('organization-') ? originalSession : session, signal, fetch:dependencies.fetch, sessionLock:dependencies.sessionLock, clientId:CLIENT_ID }).dispatch({ ...input, ...(action === 'organization-project-setup' ? { instructionsFile: 'AGENTS.md' } : {}) } as ActionRequest);
     await session.status(scope.backend, true);
     if(action==='organization-project-setup' && result.data && typeof result.data==='object') {const {claudeUrl: _,...workspace}=result.data as Record<string,unknown>;result={...result,data:workspace};}
     return result;
@@ -54,7 +55,7 @@ export function createWorkspace(discovery: ReturnType<typeof createDiscovery>, d
       if (!input || Array.isArray(input) || typeof input !== 'object' || Object.keys(input).some(k => !ALLOWED.has(k))) throw new DiscoveryError('INVALID_REQUEST','Unsupported workspace arguments.');
       if (name === 'mainsequence_workspace' && action === 'local-context') {
         const prefs = await readDesktopPreferences();
-        const session = await bindSessionAccount(createSessionService(createNodeHost(),{signal,fetch:dependencies.fetch, sessionLock:dependencies.sessionLock}),context.backend,context.account);
+        const session = await bindSessionAccount(createSessionService(createNodeHost(),{signal,fetch:dependencies.fetch, sessionLock:dependencies.sessionLock, clientId:CLIENT_ID}),context.backend,context.account);
         const client=new RepositoryClient(session,context.backend),profile = await client.getCurrentUserProfile();
         const repositories=(await client.getCodeRepositories()).map(repo=>({uid:repo.uid,name:repo.code_repository_name}));
         const organization = safeSlug(profile.organization || 'default');

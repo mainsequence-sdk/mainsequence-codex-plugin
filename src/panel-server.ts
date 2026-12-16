@@ -9,6 +9,7 @@ import { createDiscovery, DiscoveryError } from './hosts/discovery';
 import { createWorkspace } from './hosts/workspace';
 import { createMessaging, conversationIdentity } from './hosts/messaging';
 import { createPluginUpdate } from './hosts/pluginUpdate';
+import { CLIENT_ID } from './hosts/clientId';
 
 type RecordValue = Record<string, unknown>;
 const root = path.resolve(__dirname, '..');
@@ -28,8 +29,8 @@ const transport = createSharedTransport();
 const discovery = createDiscovery({
   preferences: () => readWorkspacePreferences(),
   repositories: async (backend, account, signal) => {
-    const host = createNodeHost(), session = await bindSessionAccount(createSessionService(host,{signal,fetch:transport.fetch, sessionLock:transport.sessionLock}),backend,account);
-    const result = await createDevTools({host,session,signal,fetch:transport.fetch, sessionLock:transport.sessionLock}).dispatch({action:'repositories',backend});
+    const host = createNodeHost(), session = await bindSessionAccount(createSessionService(host,{signal,fetch:transport.fetch, sessionLock:transport.sessionLock, clientId:CLIENT_ID}),backend,account);
+    const result = await createDevTools({host,session,signal,fetch:transport.fetch, sessionLock:transport.sessionLock, clientId:CLIENT_ID}).dispatch({action:'repositories',backend});
     if (result.status !== 'success') throw new DiscoveryError(result.error?.code || 'API_ERROR',result.summary);
     await session.status(backend,true); return result.data;
   }
@@ -37,7 +38,7 @@ const discovery = createDiscovery({
 const workspace = createWorkspace(discovery,{fetch:transport.fetch, sessionLock:transport.sessionLock});
 // Devtools owns the bounded connection cache; this host only supplies its lifetime.
 const mcpCache = createMcpConnectionCache();
-const messaging = createMessaging(discovery, signal => createDevTools({ host: createNodeHost(), signal, fetch:transport.fetch, sessionLock:transport.sessionLock }).dispatch);
+const messaging = createMessaging(discovery, signal => createDevTools({ host: createNodeHost(), signal, fetch:transport.fetch, sessionLock:transport.sessionLock, clientId: CLIENT_ID }).dispatch);
 // The panel header's version check and update; Codex's own plugin commands do the installing.
 const plugin = createPluginUpdate({ version: build.version });
 const object = (v: unknown): v is RecordValue => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -46,7 +47,7 @@ const object = (v: unknown): v is RecordValue => v !== null && typeof v === 'obj
 // advertised timeout is honoured up to 300 s; every request here stays under the manifest's
 // tool_timeout_sec so Codex sees our answer.
 const REQUEST_LIMIT_MS = 290_000;
-const devtoolsFor = (signal: AbortSignal) => createDevTools({ host: createNodeHost(), signal, mcpCache, fetch: transport.fetch, sessionLock: transport.sessionLock }).dispatch;
+const devtoolsFor = (signal: AbortSignal) => createDevTools({ host: createNodeHost(), signal, mcpCache, fetch: transport.fetch, sessionLock: transport.sessionLock, clientId: CLIENT_ID }).dispatch;
 const fields = { contextId: { type: 'string' }, environmentUid: { type: 'string' } };
 type Definition = { name: string; title: string; description: string; properties: Record<string, unknown>; required: string[]; ui?: boolean; mutation?: boolean; appOnly?: boolean };
 const definitions: Definition[] = [

@@ -5,6 +5,7 @@
 import { createDevTools, createNodeHost, parseArguments, HELP, ToolingError } from '@dev-mainsequence/devtools';
 import type { ActionResult } from '@dev-mainsequence/devtools';
 import { handleCodexPrompt } from './hosts/codex';
+import { CLIENT_ID } from './hosts/clientId';
 
 async function main() {
   const argv = process.argv.slice(2);
@@ -16,7 +17,7 @@ async function main() {
   // Finish a handled prompt before Codex's 600-second hook limit.
   const timer = hook ? setTimeout(stop, 550_000) : undefined;
   // The Codex hook reports only its final blocking result. Sync is local and needs no backend preflight.
-  const tooling = createDevTools({ host: createNodeHost(hook || argv.includes('--json') ? undefined : message => process.stderr.write(message + '\n')), signal: controller.signal });
+  const tooling = createDevTools({ host: createNodeHost(hook || argv.includes('--json') ? undefined : message => process.stderr.write(message + '\n')), signal: controller.signal, clientId: CLIENT_ID });
   try {
     if (hook) {
       let stdin = '';

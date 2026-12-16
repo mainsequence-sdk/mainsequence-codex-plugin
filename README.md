@@ -8,7 +8,7 @@ project MCPs and call their tools, and follow deployments. It is the Codex plugi
 It is built on the shared [MainSequence developer tooling](https://github.com/mainsequence-sdk/mainsequence-devtools),
 which also powers the [VS Code extension](https://github.com/mainsequence-sdk/ms-vscode-extension)
 and the [Claude Desktop plugin](https://github.com/mainsequence-sdk/mainsequence-claude-desktop).
-One sign-in on your machine serves all three and the `mainsequence` and
+All three share one saved session on your machine with the `mainsequence` and
 `command-center-sdk` command lines.
 
 ## Install
@@ -86,6 +86,12 @@ Tools, Activity** and **Settings**.
 From chat, `/ms login --backend https://api.main-sequence.app` does the same sign-in, and
 `/ms auth-status --check` verifies it.
 
+The plugin signs in as itself, under the client id `mainsequence-codex-plugin`, so
+MainSequence can tell that you connected Codex. If another MainSequence tool is already
+signed in on the machine, Codex asks for this sign-in once, then uses the shared session;
+the tools already signed in stay signed in. Until then the panel shows you signed out and
+`/ms auth-status` says **Not signed in from Codex yet**.
+
 A sign-in lasts a fixed time that the backend sets (five days by default); renewing the
 session does not extend it. From a day before it ends, the panel header and the account in
 `/ms` results say **MainSequence session ends** with the local time and point to
@@ -154,7 +160,9 @@ tool uses.
 - **`/ms` reaches the model or answers "the hook must be enabled and trusted".** Trust the
   hook (`/hooks`), then start a new chat.
 - **The panel says you are not signed in.** Use **Settings → Sign in with browser**, or
-  `/ms login --backend <url>`. One sign-in per backend is kept on the machine.
+  `/ms login --backend <url>`. One sign-in per backend is kept on the machine. If another
+  MainSequence tool is signed in already, this is Codex's own first sign-in; that tool stays
+  signed in.
 - **A newly connected MCP's tools are missing.** Tools connected in the current chat are
   registered for the next chat; until then Codex uses them through the plugin's own
   `mainsequence_tools` / `mainsequence_call_tool`.
