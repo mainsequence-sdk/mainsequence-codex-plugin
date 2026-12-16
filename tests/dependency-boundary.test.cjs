@@ -40,7 +40,7 @@ test('built plugin bundles the pinned package, records its integrity and mirrors
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'codex/.codex-plugin/plugin.json'), 'utf8'));
   assert.equal(manifest.name, 'mainsequence');
   assert.equal(manifest.version, pkg.version);
-  for (const file of ['.codex-plugin/plugin.json', '.mcp.json', 'runtime/mainsequence-node.sh', 'dist/panel-server.js', 'dist/hosts/discovery.js', 'dist/hosts/panel/panel.html', 'hooks/hooks.json', 'skills/ms/SKILL.md', 'skills/mainsequence-mcp/SKILL.md', 'build-info.json', 'dist/runner.js', 'dist/hosts/codex.js']) {
+  for (const file of ['.codex-plugin/plugin.json', '.mcp.json', 'runtime/mainsequence-run.sh', 'dist/panel-server.js', 'dist/hosts/discovery.js', 'dist/hosts/panel/panel.html', 'hooks/hooks.json', 'skills/ms/SKILL.md', 'skills/mainsequence-mcp/SKILL.md', 'build-info.json', 'dist/runner.js', 'dist/hosts/codex.js']) {
     assert.equal(fs.readFileSync(path.join(root, file)).equals(fs.readFileSync(path.join(root, 'codex', file))), true, file);
   }
   assert.equal(fs.existsSync(path.join(root, 'plugin.json')), false);

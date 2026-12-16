@@ -14,9 +14,11 @@ All three share one saved session on your machine with the `mainsequence` and
 ## Install
 
 You need the Codex desktop app or the Codex CLI and a MainSequence account. You don't need
-to install Node.js: the plugin uses a Node.js 22 or newer already on the machine, or
-downloads the official Node.js once (about 30 MB, checked against a pinned SHA-256) and
-keeps it for MainSequence alone, shared with the Claude Desktop plugin. Repository setup needs Git and SSH; Python repositories need `uv`,
+to install Node.js. Each release comes with a MainSequence program for macOS (Apple silicon
+and Intel) and Linux (x64 and arm64): the plugin's server, hook and runner with Node.js in
+one executable. A machine without Node.js 22 or newer downloads its program once per
+version (about 25 MB, checked against the SHA-256 pinned in the plugin); a machine with
+Node.js 22 or newer runs the plugin on it and downloads nothing. Repository setup needs Git and SSH; Python repositories need `uv`,
 Vite + React repositories need npm; local image builds need Docker with buildx. The plugin
 runs on macOS and Linux. On Windows the shared sign-in cannot be kept between sessions, so
 the plugin is not supported there yet.
@@ -181,10 +183,11 @@ tool uses.
   `mainsequence_tools` / `mainsequence_call_tool`.
 - **A project tool times out.** Cold project MCPs are slow on their first call; the plugin
   allows up to five minutes. Check the project's deployment in **Deployments**.
-- **Codex cannot start the plugin.** The first start downloads Node.js unless the machine
-  has Node.js 22 or newer, so it needs a connection to `nodejs.org`. Without one, install
-  Node.js 22 or newer, or set `MAINSEQUENCE_NODE` to a Node.js 22 or newer for Codex.
-  **Settings** shows runtime diagnostics.
+- **Codex cannot start the plugin.** Unless the machine has Node.js 22 or newer, the first
+  start of each version downloads MainSequence's program from this repository's GitHub
+  release. Without a connection to GitHub, install Node.js 22 or newer, or set
+  `MAINSEQUENCE_NODE` to a Node.js 22 or newer for Codex. **Settings** shows runtime
+  diagnostics.
 
 ## Development
 

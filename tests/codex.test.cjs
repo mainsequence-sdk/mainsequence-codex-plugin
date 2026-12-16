@@ -205,13 +205,13 @@ test('built plugin is self-contained and works outside the checkout, including p
   assert.equal(await fs.stat(path.join(target, 'plugin.json')).then(()=>true).catch(()=>false), false);
   assert.equal(await fs.stat(path.join(target, 'node_modules')).then(()=>true).catch(()=>false), false);
   const hooks = JSON.parse(await fs.readFile(path.join(target, 'hooks/hooks.json')));
-  assert.equal(hooks.hooks.UserPromptSubmit[0].hooks[0].command, '/bin/sh "${PLUGIN_ROOT}/runtime/mainsequence-node.sh" "${PLUGIN_ROOT}/dist/runner.js" --codex-hook');
+  assert.equal(hooks.hooks.UserPromptSubmit[0].hooks[0].command, '/bin/sh "${PLUGIN_ROOT}/runtime/mainsequence-run.sh" "${PLUGIN_ROOT}/dist/runner.js" --codex-hook');
   assert.doesNotMatch(hooks.description, /Node/, 'nobody installs Node.js first');
   // The skills give the model the launcher, never a bare `node` that may not exist; the command they give runs.
   const mcpSkill = await fs.readFile(path.join(target, 'skills/mainsequence-mcp/SKILL.md'), 'utf8');
   for (const skill of ['skills/ms/SKILL.md', 'skills/mainsequence-mcp/SKILL.md']) assert.doesNotMatch(await fs.readFile(path.join(target, skill), 'utf8'), /(^|[\s`"])node\s+["<]/m, skill);
-  assert.match(mcpSkill, /\/bin\/sh "<plugin-root>\/runtime\/mainsequence-node\.sh" "<plugin-root>\/dist\/runner\.js" mcp-call/);
-  const viaLauncher = spawnSync('/bin/sh', [path.join(target, 'runtime/mainsequence-node.sh'), path.join(target, 'dist/runner.js'), '--help'],
+  assert.match(mcpSkill, /\/bin\/sh "<plugin-root>\/runtime\/mainsequence-run\.sh" "<plugin-root>\/dist\/runner\.js" mcp-call/);
+  const viaLauncher = spawnSync('/bin/sh', [path.join(target, 'runtime/mainsequence-run.sh'), path.join(target, 'dist/runner.js'), '--help'],
     { cwd: temporary, env: { PATH: '/usr/bin:/bin', HOME: temporary, MAINSEQUENCE_NODE: process.execPath }, encoding: 'utf8' });
   assert.equal(viaLauncher.status, 0, viaLauncher.stderr); assert.match(viaLauncher.stdout, /MainSequence developer tooling/);
   assert.equal(hooks.hooks.UserPromptSubmit[0].matcher, undefined);

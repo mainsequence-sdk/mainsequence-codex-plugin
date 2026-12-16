@@ -1,4 +1,4 @@
-import { createDevTools, parseArguments, tokenizeCommand, ToolingError } from '@dev-mainsequence/devtools';
+import { createDevTools, parseArguments, tokenizeCommand, ToolingError, pluginRoot } from '@dev-mainsequence/devtools';
 import type { ActionResult } from '@dev-mainsequence/devtools';
 import { codexHelp, displayCodexResult } from './codexPresentation';
 import path from 'node:path';
@@ -12,7 +12,7 @@ function commandArguments(prompt: string): string | undefined {
   if (!mention) return;
   // Only our installed skill may trigger our runner, including when other plugins
   // register an entry named ms. The path is data and is never executed.
-  const ownSkill = path.resolve(__dirname, '../../skills/ms/SKILL.md');
+  const ownSkill = path.join(pluginRoot(path.resolve(__dirname, '../..')), 'skills/ms/SKILL.md');
   try {
     if (realpathSync(mention[1]) !== realpathSync(ownSkill)) return;
   } catch { return; }

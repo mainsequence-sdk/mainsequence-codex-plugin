@@ -3,9 +3,10 @@ const { spawn } = require('node:child_process');
 const readline = require('node:readline');
 const path = require('node:path');
 module.exports = async function checkPanel(installed, env) {
-  // Started from the packaged .mcp.json, as Codex starts it; MAINSEQUENCE_NODE keeps the launcher on this Node.
+  // Started from the packaged .mcp.json, as Codex starts it. MAINSEQUENCE_NODE keeps the launcher on this Node
+  // unless the caller chooses (MAINSEQUENCE_NODE=program runs the server in the plugin's program).
   const server = require(path.join(installed, '.mcp.json')).mcpServers.mainsequence;
-  const child = spawn(server.command, server.args, { cwd: installed, env: { ...env, MAINSEQUENCE_NODE: process.execPath }, stdio: ['pipe', 'pipe', 'pipe'] });
+  const child = spawn(server.command, server.args, { cwd: installed, env: { MAINSEQUENCE_NODE: process.execPath, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
   let sequence = 0; const pending = new Map();
   const deadline = setTimeout(() => { for (const wait of pending.values()) wait.reject(new Error('Packaged MCP timed out')); child.kill(); }, 10000);
   child.stderr.resume();

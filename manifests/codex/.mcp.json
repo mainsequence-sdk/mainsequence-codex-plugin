@@ -3,7 +3,7 @@
     "mainsequence": {
       "command": "/bin/sh",
       "args": [
-        "./runtime/mainsequence-node.sh",
+        "./runtime/mainsequence-run.sh",
         "./dist/panel-server.js"
       ],
       "cwd": ".",
@@ -14,7 +14,7 @@
         "DBUS_SESSION_BUS_ADDRESS",
         "XDG_RUNTIME_DIR",
         "MAINSEQUENCE_NODE",
-        "MAINSEQUENCE_NODE_MIRROR"
+        "MAINSEQUENCE_PROGRAM_MIRROR"
       ],
       "startup_timeout_sec": 180,
       "tool_timeout_sec": 300
