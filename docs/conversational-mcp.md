@@ -42,7 +42,8 @@ fallback when native tools are unavailable:
 | `mcp-tools --uid RELEASE_UUID` | Read the current tools and their input schemas. |
 | `mcp-call --uid RELEASE_UUID --tool NAME [--arguments-file FILE]` | Invoke the selected tool once; preserve its structured/content result. |
 
-Run commands with `node dist/runner.js`, or the installed `ms-devtools` command. All accept
+Run commands with `/bin/sh runtime/mainsequence-node.sh dist/runner.js` from the plugin folder
+(no Node.js needs to be installed), or the installed `ms-devtools` command. All accept
 `--backend URL` and `--json`. The JSON argument file contains the tool's argument object;
 omission supplies an empty object. It is limited to 1 MB. No credentials are accepted as
 command arguments.
