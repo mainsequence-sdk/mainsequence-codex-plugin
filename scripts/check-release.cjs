@@ -13,7 +13,11 @@ assert.equal(manifest.version, pkg.version);
 assert.equal(manifest.hooks, './hooks/hooks.json');
 assert.equal(manifest.skills, './skills/');
 assert.equal(manifest.mcpServers, './.mcp.json');
-assert.deepEqual(require('../codex/.mcp.json').mcpServers.mainsequence.args, ['./dist/panel-server.js']);
+const server = require('../codex/.mcp.json').mcpServers.mainsequence;
+assert.equal(server.command, '/bin/sh', 'the server starts through the Node launcher, so nobody installs Node first');
+assert.deepEqual(server.args, ['./runtime/mainsequence-run.sh', './dist/panel-server.js']);
+assert.ok(server.startup_timeout_sec >= 120, 'the first start may download Node.js');
+assert.equal(fs.statSync('codex/runtime/mainsequence-run.sh').mode & 0o111, 0o111, 'the launcher is executable');
 assert.equal(build.version, pkg.version);
 assert.equal(build.host, 'codex');
 assert.equal(build.devtools.name, '@dev-mainsequence/devtools');
@@ -27,7 +31,7 @@ assert.equal(Object.keys(pkg.dependencies).length, 1, 'devtools is the only runt
 assert.equal(pkg.bin['ms-devtools'], './dist/runner.js');
 // The npm archive is the Codex plugin: its manifest, hooks, skills, assets and bundled
 // runner sit at the package root, mirrored from the codex/ artifact by the build.
-for (const file of ['.codex-plugin/plugin.json', '.mcp.json', 'dist/panel-server.js', 'dist/hosts/discovery.js', 'dist/hosts/messaging.js', 'dist/vendor/devtools/shared/agentDelivery.js', 'dist/hosts/panel/panel.html', 'hooks/hooks.json', 'skills/ms/SKILL.md', 'skills/ms/agents/openai.yaml', 'skills/ms/assets/mainsequence-icon.png', 'skills/mainsequence-mcp/SKILL.md', 'assets/mainsequence-icon.svg', 'build-info.json', 'dist/runner.js', 'dist/hosts/codex.js', 'dist/vendor/devtools/index.js', 'dist/vendor/devtools/shared/mcp.js', 'dist/vendor/devtools/LICENSE']) {
+for (const file of ['.codex-plugin/plugin.json', '.mcp.json', 'runtime/mainsequence-run.sh', 'dist/panel-server.js', 'dist/hosts/discovery.js', 'dist/hosts/messaging.js', 'dist/vendor/devtools/shared/agentDelivery.js', 'dist/hosts/panel/panel.html', 'hooks/hooks.json', 'skills/ms/SKILL.md', 'skills/ms/agents/openai.yaml', 'skills/ms/assets/mainsequence-icon.png', 'skills/mainsequence-mcp/SKILL.md', 'assets/mainsequence-icon.svg', 'build-info.json', 'dist/runner.js', 'dist/hosts/codex.js', 'dist/vendor/devtools/index.js', 'dist/vendor/devtools/shared/mcp.js', 'dist/vendor/devtools/LICENSE']) {
   assert.equal(fs.existsSync(file), true, `${file} must be in the package root for npm pack`);
   assert.equal(fs.readFileSync(file).equals(fs.readFileSync(`codex/${file}`)), true, `${file} must match the built artifact`);
 }

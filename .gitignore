@@ -2,11 +2,13 @@ node_modules/
 /build/
 /codex/
 /artifacts/
+/programs/
 *.tgz
 .env
 
 # Mirrored plugin artifact at the package root, written by scripts/build-codex.cjs for npm pack.
 /dist/
+/runtime/
 /.codex-plugin/
 /hooks/
 /skills/

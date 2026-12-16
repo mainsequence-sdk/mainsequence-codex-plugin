@@ -1,0 +1,45 @@
+// Runs the built plugin's MCP server, prompt hook and runner in this machine's program through the launcher,
+// as a machine with no Node.js 22+ would: the program is served from a local folder standing in for the release.
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const http = require('node:http');
+const { spawn } = require('node:child_process');
+const { currentPlatform, PLATFORMS, ARCHIVES, programManifest } = require('@dev-mainsequence/devtools/program/build.cjs');
+const checkPanel = require('./check-panel-package.cjs');
+const pkg = require('../package.json');
+const root = path.resolve(__dirname, '..'), name = 'mainsequence-codex', platform = currentPlatform();
+// Asynchronous, so the server below keeps answering the launcher's download.
+const run = (argv, options, input = '') => new Promise((resolve, reject) => {
+  const child = spawn('/bin/sh', argv, options); let stdout = '', stderr = '';
+  child.stdout.on('data', chunk => { stdout += chunk; }); child.stderr.on('data', chunk => { stderr += chunk; });
+  child.on('error', reject); child.on('close', status => resolve({ status, stdout, stderr })); child.stdin.end(input);
+});
+(async () => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'ms-codex-program-'));
+  const server = http.createServer();
+  try {
+    const release = path.join(work, 'release'), plugin = path.join(work, 'plugin'), home = path.join(work, 'home');
+    fs.mkdirSync(release); fs.mkdirSync(home);
+    // This machine's program stands in for the other platforms' so the manifest is complete.
+    for (const other of PLATFORMS) for (const ext of ARCHIVES)
+      fs.copyFileSync(path.join(root, 'programs', `${name}-v${pkg.version}-${platform}.${ext}`), path.join(release, `${name}-v${pkg.version}-${other}.${ext}`));
+    fs.cpSync(path.join(root, 'codex'), plugin, { recursive: true });
+    server.on('request', (request, response) => {
+      const file = path.join(release, path.basename(request.url));
+      if (fs.existsSync(file)) response.end(fs.readFileSync(file)); else { response.writeHead(404); response.end(); }
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    fs.writeFileSync(path.join(plugin, 'runtime/program.txt'), programManifest({ name, version: pkg.version, url: `http://127.0.0.1:${server.address().port}`, dir: release }));
+    const env = { PATH: '/usr/bin:/bin', HOME: home, MAINSEQUENCE_NODE: 'program' };
+    const launcher = path.join(plugin, 'runtime/mainsequence-run.sh');
+    const prepared = await run([launcher, '--prepare', path.join(plugin, 'dist/panel-server.js')], { cwd: work, env });
+    if (prepared.status !== 0 || !prepared.stdout.startsWith('program ')) throw new Error(`The program was not downloaded: ${prepared.stderr}`);
+    await checkPanel(plugin, env);
+    const help = await run([launcher, path.join(plugin, 'dist/runner.js'), '--help'], { cwd: work, env });
+    if (help.status !== 0 || !/MainSequence developer tooling/.test(help.stdout)) throw new Error(`The runner did not run in the program: ${help.stderr}`);
+    const hook = await run([launcher, path.join(plugin, 'dist/runner.js'), '--codex-hook'], { cwd: work, env }, JSON.stringify({ prompt: 'ordinary prompt', cwd: work }));
+    if (hook.status !== 0 || hook.stdout !== '') throw new Error(`An ordinary prompt must pass through the hook in the program: ${hook.stderr}${hook.stdout}`);
+    console.log(`${name} ${pkg.version} for ${platform} ran the MCP server, the prompt hook and the runner inside the program, with no Node.js on PATH.`);
+  } finally { server.close(); fs.rmSync(work, { recursive: true, force: true }); }
+})().catch(error => { console.error(error.message); process.exit(1); });

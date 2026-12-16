@@ -58,6 +58,21 @@ for (const name of ['LICENSE', 'NOTICE']) {
   fs.copyFileSync(path.join(root, name), path.join(target, name));
   fs.copyFileSync(path.join(coreRoot, name), path.join(target, 'dist/vendor/devtools', name));
 }
+// Devtools' launcher: the MCP server and the prompt hook start through it (.mcp.json, hooks/hooks.json), on a
+// Node.js 22+ on the machine, or else on this version's program.
+const launcher = path.join(coreRoot, 'runtime/mainsequence-run.sh');
+if (!fs.existsSync(launcher)) throw new Error(`${core.name}@${core.version} has no runtime/mainsequence-run.sh; the plugin needs devtools with the launcher.`);
+fs.mkdirSync(path.join(target, 'runtime'), { recursive: true });
+fs.copyFileSync(launcher, path.join(target, 'runtime/mainsequence-run.sh'));
+fs.chmodSync(path.join(target, 'runtime/mainsequence-run.sh'), 0o755);
+// A release pins every platform's program (built by scripts/build-program.cjs on each runner, collected in
+// programs/). Without them the plugin needs Node.js 22+; a release refuses to build so.
+const { programManifest, PLATFORMS, ARCHIVES } = require(path.join(coreRoot, 'program/build.cjs'));
+const programs = path.join(root, 'programs'), program = { name: 'mainsequence-codex', version: pkg.version,
+  url: `https://github.com/mainsequence-sdk/mainsequence-codex-plugin/releases/download/v${pkg.version}`, dir: programs };
+const complete = PLATFORMS.every(platform => ARCHIVES.every(ext => fs.existsSync(path.join(programs, `${program.name}-v${pkg.version}-${platform}.${ext}`))));
+if (complete) fs.writeFileSync(path.join(target, 'runtime/program.txt'), programManifest(program));
+else if (process.env.MAINSEQUENCE_REQUIRE_PROGRAMS === '1') throw new Error(`A release needs every platform's ${program.name} ${pkg.version} in programs/.`);
 fs.writeFileSync(path.join(target, 'dist/vendor/devtools/package.json'), JSON.stringify({ name: core.name, version: core.version, main: './index.js' }, null, 2) + '\n');
 // Ship product documentation only; historical experiments stay in the repository.
 for (const file of pkg.files.filter(file => file.startsWith('docs/'))) {
@@ -70,7 +85,7 @@ fs.writeFileSync(path.join(target, 'build-info.json'), JSON.stringify({ version:
 // Codex 0.159.2 skips hooks for Agent Plugins root manifests. Ship its supported
 // compatibility entry point; a root plugin.json would take precedence and disable it.
 fs.rmSync(path.join(root, 'plugin.json'), { force: true });
-for (const name of ['dist', '.mcp.json', '.codex-plugin', 'hooks', 'skills', 'assets', 'build-info.json']) {
+for (const name of ['dist', 'runtime', '.mcp.json', '.codex-plugin', 'hooks', 'skills', 'assets', 'build-info.json']) {
   fs.rmSync(path.join(root, name), { recursive: true, force: true });
   fs.cpSync(path.join(target, name), path.join(root, name), { recursive: true });
 }

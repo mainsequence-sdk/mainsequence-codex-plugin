@@ -15,9 +15,45 @@ concurrency:
   group: codex-plugin-release
   cancel-in-progress: false
 jobs:
+  # MainSequence's program for each platform, built and run on that platform's own runner: the plugin's
+  # MCP server, prompt hook and runner with Node.js in one executable, for machines with no Node.js 22+
+  # (devtools' docs/plugin-programs.md).
+  programs:
+    name: Program (${{ matrix.platform }})
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { platform: darwin-arm64, runner: macos-26 }
+          - { platform: darwin-x64, runner: macos-26-intel }
+          - { platform: linux-x64, runner: ubuntu-24.04 }
+          - { platform: linux-arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --global npm@11.6.2
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: node scripts/build-program.cjs
+      - name: The program runs the plugin with no Node.js
+        run: node scripts/check-program.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: program-${{ matrix.platform }}
+          path: programs/
+          if-no-files-found: error
   release:
+    needs: programs
     runs-on: ubuntu-latest
     environment: npm
+    permissions:
+      contents: write
+      id-token: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,12 +66,26 @@ jobs:
       - name: Check release tag
         if: github.ref_type == 'tag'
         run: node -e 'if(process.env.GITHUB_REF_NAME !== `v${require("./package.json").version}`) process.exit(1)'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: program-*
+          path: programs
+          merge-multiple: true
+      # The plugin pins every program's SHA-256 in runtime/program.txt; a release without all four fails.
       - run: npm run release:check
+        env:
+          MAINSEQUENCE_REQUIRE_PROGRAMS: '1'
       - uses: actions/upload-artifact@v4
         with:
           name: mainsequence-codex-plugin-release
           include-hidden-files: true
           path: artifacts/*.tgz
+      # Before npm: an installed plugin downloads its program from this release.
+      - name: Attach the programs to the GitHub release
+        if: github.ref_type == 'tag' || inputs.publish
+        run: node scripts/publish-programs.cjs
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Publish the exact verified archive using npm trusted publishing
         if: github.ref_type == 'tag' || inputs.publish
         run: npm publish "./artifacts/dev-mainsequence-codex-plugin-$(node -p 'require("./package.json").version').tgz" --ignore-scripts --access public --provenance

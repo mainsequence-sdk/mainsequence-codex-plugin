@@ -3,7 +3,10 @@ const { spawn } = require('node:child_process');
 const readline = require('node:readline');
 const path = require('node:path');
 module.exports = async function checkPanel(installed, env) {
-  const child = spawn(process.execPath, ['./dist/panel-server.js'], { cwd: installed, env, stdio: ['pipe', 'pipe', 'pipe'] });
+  // Started from the packaged .mcp.json, as Codex starts it. MAINSEQUENCE_NODE keeps the launcher on this Node
+  // unless the caller chooses (MAINSEQUENCE_NODE=program runs the server in the plugin's program).
+  const server = require(path.join(installed, '.mcp.json')).mcpServers.mainsequence;
+  const child = spawn(server.command, server.args, { cwd: installed, env: { MAINSEQUENCE_NODE: process.execPath, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
   let sequence = 0; const pending = new Map();
   const deadline = setTimeout(() => { for (const wait of pending.values()) wait.reject(new Error('Packaged MCP timed out')); child.kill(); }, 10000);
   child.stderr.resume();
@@ -18,6 +21,6 @@ module.exports = async function checkPanel(installed, env) {
     const { contents } = await rpc('resources/read', { uri });
     if (!contents[0].text.includes('const BUILD =') || !contents[0].text.includes('"panelId":')) throw new Error('The panel must contain immutable build metadata');
     if (contents[0].mimeType !== 'text/html;profile=mcp-app') throw new Error('Invalid panel MIME type');
-    if (require(path.join(installed, '.mcp.json')).mcpServers.mainsequence.args[0] !== './dist/panel-server.js') throw new Error('MCP must use the bundled server');
+    if (require(path.join(installed, '.mcp.json')).mcpServers.mainsequence.args[1] !== './dist/panel-server.js') throw new Error('MCP must use the bundled server');
   } finally { clearTimeout(deadline); child.kill(); }
 };

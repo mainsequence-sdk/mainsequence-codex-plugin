@@ -40,7 +40,7 @@ async function main() {
     let fixtureConfig = await fs.readFile(configPath, 'utf8');
     fixtureConfig = fixtureConfig.replace('enabled = true', 'enabled = false');
     // Carry forward only the exact already-reviewed MainSequence hook hash.
-    fixtureConfig += `\n[hooks.state."${manifest.name}@mainsequence-local:hooks/hooks.json:user_prompt_submit:0:0"]\ntrusted_hash = "sha256:8935862c1c3aea477344a8c2f547aa33096cdd19992c04456c10734891d0124a"\n`;
+    fixtureConfig += `\n[hooks.state."${manifest.name}@mainsequence-local:hooks/hooks.json:user_prompt_submit:0:0"]\ntrusted_hash = "sha256:ae71087ea847c5bbfe843d3d8a7aa712ea680bd2c65cccef91177a4abe49bfdf"\n`;
     await fs.writeFile(configPath, fixtureConfig);
     await new Promise((resolve, reject) => { endpoint.once('error', reject); endpoint.listen(0, '127.0.0.1', resolve); });
     const baseUrl = `http://127.0.0.1:${endpoint.address().port}/v1`;

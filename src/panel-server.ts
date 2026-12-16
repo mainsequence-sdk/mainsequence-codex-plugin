@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { createDevTools, createNodeHost, createSessionService, bindSessionAccount, readWorkspacePreferences, ToolingError, createMcpConnectionCache, createSharedTransport,
-  createProjectToolCatalog, isProjectToolName, projectToolResult } from '@dev-mainsequence/devtools';
+  createProjectToolCatalog, isProjectToolName, projectToolResult, pluginRoot } from '@dev-mainsequence/devtools';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { homedir } from 'node:os';
@@ -12,12 +12,13 @@ import { createPluginUpdate } from './hosts/pluginUpdate';
 import { CLIENT_ID } from './hosts/clientId';
 
 type RecordValue = Record<string, unknown>;
-const root = path.resolve(__dirname, '..');
+// A program does not live in the plugin's folder: the launcher names it. Node.js runs this file from dist/.
+const root = pluginRoot(path.resolve(__dirname, '..')), dist = path.join(root, 'dist');
 const build = JSON.parse(readFileSync(path.join(root, 'build-info.json'), 'utf8'));
 // Capture an immutable resource at process start; both server and panel compare its identity.
-const template = readFileSync(path.join(__dirname, 'hosts/panel/panel.html'), 'utf8');
+const template = readFileSync(path.join(dist, 'hosts/panel/panel.html'), 'utf8');
 const brandBytes = readFileSync(path.join(root, 'assets/mainsequence-mark.svg'));
-const panelId = createHash('sha256').update(brandBytes).update(build.version).update(JSON.stringify(build.devtools)).update(template).update(readFileSync(__filename)).update(readFileSync(path.join(__dirname, 'hosts/discovery.js'))).update(readFileSync(path.join(__dirname, 'hosts/messaging.js'))).update(readFileSync(path.join(__dirname, 'hosts/workspace.js'))).update(readFileSync(path.join(__dirname, 'hosts/pluginUpdate.js'))).digest('hex');
+const panelId = createHash('sha256').update(brandBytes).update(build.version).update(JSON.stringify(build.devtools)).update(template).update(readFileSync(path.join(dist, 'panel-server.js'))).update(readFileSync(path.join(dist, 'hosts/discovery.js'))).update(readFileSync(path.join(dist, 'hosts/messaging.js'))).update(readFileSync(path.join(dist, 'hosts/workspace.js'))).update(readFileSync(path.join(dist, 'hosts/pluginUpdate.js'))).digest('hex');
 const uri = `ui://mainsequence/panel-${build.version}-${panelId.slice(0, 16)}.html`;
 const brand = 'data:image/svg+xml;base64,' + brandBytes.toString('base64');
 const html = template.replace('--brand-image: none', '--brand-image: url(\"' + brand + '\")').replace('/* MAINSEQUENCE_PANEL_BUILD */ null', JSON.stringify({ version: build.version, panelId }));

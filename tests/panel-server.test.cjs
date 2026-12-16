@@ -12,10 +12,13 @@ test('detached packaged MCP server: tools, immutable UI, validation, no startup 
   t.after(() => fsp.rm(temporary, { recursive: true, force: true }));
   const installed = path.join(temporary, 'plugin'); await fsp.cp(path.resolve('codex'), installed, { recursive: true });
   const mcp = JSON.parse(fs.readFileSync(path.join(installed, '.mcp.json'))).mcpServers.mainsequence;
-  assert.deepEqual(mcp.args, ['./dist/panel-server.js']);
+  assert.equal(mcp.command, '/bin/sh'); assert.deepEqual(mcp.args, ['./runtime/mainsequence-run.sh', './dist/panel-server.js']);
+  assert.ok(mcp.startup_timeout_sec >= 120, 'the first start may download Node.js (about 30 MB)');
   assert.ok(mcp.tool_timeout_sec >= 120, 'cold project MCP calls exceed the host default of 60 s');
   // Codex starts the server with HOME, USER and PATH only; on Linux secret-tool needs the desktop's session bus to read the shared sign-in.
   for (const name of ['DBUS_SESSION_BUS_ADDRESS', 'XDG_RUNTIME_DIR']) assert.ok(mcp.env_vars.includes(name), `${name} must reach the server`);
+  // A chosen Node.js and a download mirror reach the launcher the server starts through.
+  for (const name of ['MAINSEQUENCE_NODE', 'MAINSEQUENCE_PROGRAM_MIRROR']) assert.ok(mcp.env_vars.includes(name), `${name} must reach the launcher`);
   // A catalog written by an earlier chat's server, beside the shared CLI state of this HOME.
   const { projectToolName: toolName } = require('@dev-mainsequence/devtools');
   const stateDir = process.platform === 'darwin' ? path.join(temporary, 'Library', 'Application Support', 'MainSequenceCLI') : process.platform === 'win32' ? path.join(temporary, 'MainSequenceCLI') : path.join(temporary, '.config', 'mainsequence');
@@ -28,7 +31,8 @@ test('detached packaged MCP server: tools, immutable UI, validation, no startup 
   await fsp.writeFile(path.join(stateDir, 'project-tool-catalog.json'), JSON.stringify({ version: 1, updatedAt: new Date().toISOString(), connections: [cached, elsewhere] }));
   const registered = toolName(cached.backend, cached.environmentUid, cached.releaseUid, 'metrics');
   const foreign = toolName(elsewhere.backend, elsewhere.environmentUid, elsewhere.releaseUid, 'metrics');
-  const child = spawn(process.execPath, mcp.args, { cwd: installed, env: { PATH: process.env.PATH, HOME: temporary, APPDATA: temporary, MAINSEQUENCE_CODEX_TOOL_CATALOG: 'off', MAINSEQUENCE_ENDPOINT: cached.backend }, stdio: ['pipe', 'pipe', 'pipe'] });
+  // Started as Codex starts it, through the Node launcher; MAINSEQUENCE_NODE keeps the test on this Node, with no download.
+  const child = spawn(mcp.command, mcp.args, { cwd: installed, env: { PATH: process.env.PATH, HOME: temporary, APPDATA: temporary, MAINSEQUENCE_NODE: process.execPath, MAINSEQUENCE_CODEX_TOOL_CATALOG: 'off', MAINSEQUENCE_ENDPOINT: cached.backend }, stdio: ['pipe', 'pipe', 'pipe'] });
   t.after(() => child.kill());
   const pending = new Map(); let seq = 0, stderr = '';
   child.stderr.on('data', data => { stderr += data; });
