@@ -35,9 +35,10 @@
     "test": "npm run build && node --test tests/*.test.cjs",
     "pack:codex": "npm run build && node scripts/pack-codex.cjs",
     "verify:package": "node scripts/verify-package.cjs",
+    "verify:git-source": "node scripts/verify-git-source.cjs",
     "verify:codex": "node scripts/verify-codex-host.cjs",
     "verify:codex:reload": "node scripts/verify-codex-reload.cjs",
-    "release:check": "npm run typecheck && npm test && node scripts/check-release.cjs && node scripts/check-docs.cjs && node scripts/pack-codex.cjs && npm pack --ignore-scripts --pack-destination artifacts && npm run verify:package",
+    "release:check": "npm run typecheck && npm test && node scripts/check-release.cjs && node scripts/check-docs.cjs && node scripts/pack-codex.cjs && npm pack --ignore-scripts --pack-destination artifacts && npm run verify:package && npm run verify:git-source",
     "check:docs": "node scripts/check-docs.cjs"
   },
   "dependencies": {
