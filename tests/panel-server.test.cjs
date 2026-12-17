@@ -12,7 +12,7 @@ test('detached packaged MCP server: tools, immutable UI, validation, no startup 
   t.after(() => fsp.rm(temporary, { recursive: true, force: true }));
   const installed = path.join(temporary, 'plugin'); await fsp.cp(path.resolve('codex'), installed, { recursive: true });
   const mcp = JSON.parse(fs.readFileSync(path.join(installed, '.mcp.json'))).mcpServers.mainsequence;
-  assert.equal(mcp.command, '/bin/sh'); assert.deepEqual(mcp.args, ['./runtime/mainsequence-run.sh', './dist/panel-server.js']);
+  assert.equal(mcp.command, './runtime/mainsequence-run'); assert.deepEqual(mcp.args, ['./dist/panel-server.js']);
   assert.ok(mcp.startup_timeout_sec >= 120, 'the first start may download Node.js (about 30 MB)');
   assert.ok(mcp.tool_timeout_sec >= 120, 'cold project MCP calls exceed the host default of 60 s');
   // Codex starts the server with HOME, USER and PATH only; on Linux secret-tool needs the desktop's session bus to read the shared sign-in.

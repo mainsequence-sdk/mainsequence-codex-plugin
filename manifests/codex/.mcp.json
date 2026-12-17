@@ -1,9 +1,8 @@
 {
   "mcpServers": {
     "mainsequence": {
-      "command": "/bin/sh",
+      "command": "./runtime/mainsequence-run",
       "args": [
-        "./runtime/mainsequence-run.sh",
         "./dist/panel-server.js"
       ],
       "cwd": ".",

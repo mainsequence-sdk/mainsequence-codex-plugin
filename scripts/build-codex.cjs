@@ -59,18 +59,21 @@ for (const name of ['LICENSE', 'NOTICE']) {
   fs.copyFileSync(path.join(coreRoot, name), path.join(target, 'dist/vendor/devtools', name));
 }
 // Devtools' launcher: the MCP server and the prompt hook start through it (.mcp.json, hooks/hooks.json), on a
-// Node.js 22+ on the machine, or else on this version's program.
-const launcher = path.join(coreRoot, 'runtime/mainsequence-run.sh');
-if (!fs.existsSync(launcher)) throw new Error(`${core.name}@${core.version} has no runtime/mainsequence-run.sh; the plugin needs devtools with the launcher.`);
+// Node.js 22+ on the machine, or else on this version's program. The POSIX script has no extension, so the
+// one command in .mcp.json runs it on macOS and Linux, and Codex on Windows finds mainsequence-run.cmd for it.
 fs.mkdirSync(path.join(target, 'runtime'), { recursive: true });
-fs.copyFileSync(launcher, path.join(target, 'runtime/mainsequence-run.sh'));
-fs.chmodSync(path.join(target, 'runtime/mainsequence-run.sh'), 0o755);
+for (const [file, as] of [['mainsequence-run.sh', 'mainsequence-run'], ['mainsequence-run.cmd', 'mainsequence-run.cmd'], ['mainsequence-run.ps1', 'mainsequence-run.ps1']]) {
+  const launcher = path.join(coreRoot, 'runtime', file);
+  if (!fs.existsSync(launcher)) throw new Error(`${core.name}@${core.version} has no runtime/${file}; the plugin needs devtools with the Windows launchers.`);
+  fs.copyFileSync(launcher, path.join(target, 'runtime', as));
+}
+fs.chmodSync(path.join(target, 'runtime/mainsequence-run'), 0o755);
 // A release pins every platform's program (built by scripts/build-program.cjs on each runner, collected in
 // programs/). Without them the plugin needs Node.js 22+; a release refuses to build so.
-const { programManifest, PLATFORMS, ARCHIVES } = require(path.join(coreRoot, 'program/build.cjs'));
+const { programManifest, PLATFORMS, archivesFor } = require(path.join(coreRoot, 'program/build.cjs'));
 const programs = path.join(root, 'programs'), program = { name: 'mainsequence-codex', version: pkg.version,
   url: `https://github.com/mainsequence-sdk/mainsequence-codex-plugin/releases/download/v${pkg.version}`, dir: programs };
-const complete = PLATFORMS.every(platform => ARCHIVES.every(ext => fs.existsSync(path.join(programs, `${program.name}-v${pkg.version}-${platform}.${ext}`))));
+const complete = PLATFORMS.every(platform => archivesFor(platform).every(ext => fs.existsSync(path.join(programs, `${program.name}-v${pkg.version}-${platform}.${ext}`))));
 if (complete) fs.writeFileSync(path.join(target, 'runtime/program.txt'), programManifest(program));
 else if (process.env.MAINSEQUENCE_REQUIRE_PROGRAMS === '1') throw new Error(`A release needs every platform's ${program.name} ${pkg.version} in programs/.`);
 fs.writeFileSync(path.join(target, 'dist/vendor/devtools/package.json'), JSON.stringify({ name: core.name, version: core.version, main: './index.js' }, null, 2) + '\n');

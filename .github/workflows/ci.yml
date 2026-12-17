@@ -23,3 +23,23 @@ jobs:
       # The program a release builds for this platform: the MCP server, hook and runner must start in it with no Node.js.
       - run: node scripts/build-program.cjs
       - run: node scripts/check-program.cjs
+  # Windows: the program a release builds there, with the MCP server started as Codex starts it
+  # (runtime\mainsequence-run.cmd through cmd.exe), the prompt hook and the runner.
+  windows:
+    name: Windows (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm install --global npm@11.6.2
+      - run: node scripts/install-devtools.cjs
+      - run: npm run build
+      - run: node scripts/build-program.cjs
+      - run: node scripts/check-program.cjs
