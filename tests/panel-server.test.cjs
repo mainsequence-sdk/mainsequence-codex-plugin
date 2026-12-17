@@ -19,6 +19,9 @@ test('detached packaged MCP server: tools, immutable UI, validation, no startup 
   for (const name of ['DBUS_SESSION_BUS_ADDRESS', 'XDG_RUNTIME_DIR']) assert.ok(mcp.env_vars.includes(name), `${name} must reach the server`);
   // A chosen Node.js and a download mirror reach the launcher the server starts through.
   for (const name of ['MAINSEQUENCE_NODE', 'MAINSEQUENCE_PROGRAM_MIRROR']) assert.ok(mcp.env_vars.includes(name), `${name} must reach the launcher`);
+  // Codex gives an MCP server only its own list of Windows variables, which has no processor: without these the
+  // Windows launcher cannot tell which program to download.
+  for (const name of ['PROCESSOR_ARCHITECTURE', 'PROCESSOR_ARCHITEW6432']) assert.ok(mcp.env_vars.includes(name), `${name} must reach the launcher`);
   // A catalog written by an earlier chat's server, beside the shared CLI state of this HOME.
   const { projectToolName: toolName } = require('@dev-mainsequence/devtools');
   const stateDir = process.platform === 'darwin' ? path.join(temporary, 'Library', 'Application Support', 'MainSequenceCLI') : process.platform === 'win32' ? path.join(temporary, 'MainSequenceCLI') : path.join(temporary, '.config', 'mainsequence');

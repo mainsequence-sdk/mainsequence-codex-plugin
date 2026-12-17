@@ -38,7 +38,7 @@ const spawned = (program, args, options, input = '') => new Promise((resolve, re
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     fs.writeFileSync(path.join(plugin, 'runtime/program.txt'), programManifest({ name, version: pkg.version, url: `http://127.0.0.1:${server.address().port}`, dir: release }));
-    const env = windows ? windowsEnvironment(home) : { PATH: '/usr/bin:/bin', HOME: home, MAINSEQUENCE_NODE: 'program' };
+    const env = windows ? windowsEnvironment(home, plugin) : { PATH: '/usr/bin:/bin', HOME: home, MAINSEQUENCE_NODE: 'program' };
     const launcher = path.join(plugin, 'runtime', windows ? 'mainsequence-run.cmd' : 'mainsequence-run');
     // Download the program first, so the MCP exchange below is timed on the installed program. On Windows
     // mainsequence-run.ps1 does it; the .cmd then finds the program without starting PowerShell.
@@ -60,10 +60,18 @@ const spawned = (program, args, options, input = '') => new Promise((resolve, re
   }
 })().catch(error => { console.error(error.message); process.exit(1); });
 
-/** A Windows machine with no Node.js on PATH: the variables Codex gives an MCP server, its profile in `home`. */
-function windowsEnvironment(home) {
-  const system = process.env.SystemRoot, roaming = path.join(home, 'AppData', 'Roaming'), local = path.join(home, 'AppData', 'Local'), temp = path.join(local, 'Temp');
+// The Windows variables Codex gives every MCP server; it clears the rest and adds those the server's env_vars name.
+const CODEX_WINDOWS_VARIABLES = ['PATH', 'PATHEXT', 'SHELL', 'COMSPEC', 'SYSTEMROOT', 'WINDIR', 'SYSTEMDRIVE', 'USERNAME', 'USERDOMAIN', 'USERPROFILE',
+  'HOMEDRIVE', 'HOMEPATH', 'PROGRAMFILES', 'PROGRAMFILES(X86)', 'PROGRAMW6432', 'PROGRAMDATA', 'LOCALAPPDATA', 'APPDATA', 'TEMP', 'TMP', 'TMPDIR', 'POWERSHELL', 'PWSH'];
+
+/** A Windows machine with no Node.js on PATH and its profile in `home`, in exactly the variables Codex gives the plugin's MCP server. */
+function windowsEnvironment(home, plugin) {
+  const names = [...CODEX_WINDOWS_VARIABLES, ...require(path.join(plugin, '.mcp.json')).mcpServers.mainsequence.env_vars].map(name => name.toUpperCase());
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => names.includes(name.toUpperCase())));
+  const roaming = path.join(home, 'AppData', 'Roaming'), local = path.join(home, 'AppData', 'Local'), temp = path.join(local, 'Temp');
   for (const folder of [roaming, temp]) fs.mkdirSync(folder, { recursive: true });
-  return { SystemRoot: system, PATH: path.join(system, 'System32'), PATHEXT: process.env.PATHEXT, ComSpec: process.env.ComSpec, USERPROFILE: home,
-    APPDATA: roaming, LOCALAPPDATA: local, TEMP: temp, TMP: temp, PROCESSOR_ARCHITECTURE: process.env.PROCESSOR_ARCHITECTURE, MAINSEQUENCE_NODE: 'program' };
+  const set = (name, value) => { for (const key of Object.keys(env)) if (key.toUpperCase() === name) delete env[key]; env[name] = value; };
+  set('PATH', path.join(process.env.SystemRoot, 'System32'));
+  for (const [name, value] of [['USERPROFILE', home], ['APPDATA', roaming], ['LOCALAPPDATA', local], ['TEMP', temp], ['TMP', temp], ['MAINSEQUENCE_NODE', 'program']]) set(name, value);
+  return env;
 }
