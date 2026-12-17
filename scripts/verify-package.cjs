@@ -33,7 +33,10 @@ async function main() {
     const vendored = JSON.parse(await fs.readFile(path.join(installed, 'dist/vendor/devtools/package.json'), 'utf8'));
     if (vendored.version !== info.devtools.version) throw new Error('The vendored devtools version must match build-info.');
     const hooks = JSON.parse(await fs.readFile(path.join(installed, 'hooks/hooks.json'), 'utf8'));
-    for (const event of ['SessionStart', 'UserPromptSubmit']) {
+    // Every hook runs the bundled runner through the launcher. The prompt hook is in every release; the session-start
+    // hook only in newer ones, which tests/codex.test.cjs requires of this build.
+    if (!hooks.hooks.UserPromptSubmit) throw new Error('The plugin must have its prompt hook.');
+    for (const event of Object.keys(hooks.hooks)) {
       const hook = hooks.hooks[event]?.[0]?.hooks?.[0];
       if (hook?.command !== '/bin/sh "${PLUGIN_ROOT}/runtime/mainsequence-run" "${PLUGIN_ROOT}/dist/runner.js" --codex-hook'
         || hook.commandWindows !== 'cmd /d /c call "${PLUGIN_ROOT}\\runtime\\mainsequence-run.cmd" "${PLUGIN_ROOT}\\dist\\runner.js" --codex-hook') throw new Error(`The ${event} hook must run the bundled runner through the launcher, on Windows too.`);
