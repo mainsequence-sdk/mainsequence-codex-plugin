@@ -1,0 +1,18 @@
+{
+  "description": "Executes commands from the ms slash-menu entry before inference. Requires hook trust. Ordinary prompts pass through.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh \"${PLUGIN_ROOT}/runtime/mainsequence-run\" \"${PLUGIN_ROOT}/dist/runner.js\" --codex-hook",
+            "commandWindows": "cmd /d /c call \"${PLUGIN_ROOT}\\runtime\\mainsequence-run.cmd\" \"${PLUGIN_ROOT}\\dist\\runner.js\" --codex-hook",
+            "timeout": 600,
+            "statusMessage": "Checking for an explicit MainSequence action"
+          }
+        ]
+      }
+    ]
+  }
+}
