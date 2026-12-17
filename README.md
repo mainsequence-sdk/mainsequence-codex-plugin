@@ -161,7 +161,9 @@ change it.
   deploys anything.
 - **Activity.** Running and finished operations with progress, results and cancellation.
 - **`/ms` commands.** In Codex desktop, type `/ms`, select **ms** from the slash menu,
-  append the arguments and submit, for example `/ms --help`, `/ms status`, `/ms sync`. The
+  append the arguments and submit, for example `/ms --help`, `/ms status`, `/ms sync`.
+  Where the slash menu has no **ms** (the Windows app lists skills under `$`), type `$ms`
+  and select **ms** there instead. The
   plugin's hook runs the command before the model sees it and shows the result; `--json`
   returns the structured result. Ordinary prompts pass through untouched. The Codex CLI
   rejects custom `/ms` input, so use the bundled command line there:

@@ -4,11 +4,13 @@ import { codexHelp, displayCodexResult } from './codexPresentation';
 import path from 'node:path';
 import { realpathSync } from 'node:fs';
 
-/** The desktop slash menu serializes the selected entry as a linked skill mention. */
+/** The desktop slash menu serializes the selected entry as a linked skill mention. On Windows
+ * its path has backslashes, and the app escapes a dot that starts a folder name:
+ * `[$mainsequence:ms](C:\Users\name\\.codex\plugins\…\skills\ms\SKILL.md)`. */
 function commandArguments(prompt: string): string | undefined {
   const literal = /^[ \t]*\/ms(?=\s|$)/.exec(prompt);
   if (literal) return prompt.slice(literal[0].length);
-  const mention = /^[ \t]*\[\$(?:mainsequence:)?ms(?:\?[^\]\r\n]*)?\]\(([^\r\n]+?\/skills\/ms\/SKILL\.md)\)(?=\s|$)/.exec(prompt);
+  const mention = /^[ \t]*\[\$(?:mainsequence:)?ms(?:\?[^\]\r\n]*)?\]\(([^\r\n]+?[\\/]skills[\\/]ms[\\/]SKILL\.md)\)(?=\s|$)/.exec(prompt);
   if (!mention) return;
   // Only our installed skill may trigger our runner, including when other plugins
   // register an entry named ms. The path is data and is never executed.
