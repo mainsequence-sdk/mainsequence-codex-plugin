@@ -53,6 +53,9 @@ const spawned = (program, args, options, input = '') => new Promise((resolve, re
     if (help.status !== 0 || !/MainSequence developer tooling/.test(help.stdout)) throw new Error(`The runner did not run in the program: ${help.stderr}`);
     const hook = await run([launcher, path.join(plugin, 'dist/runner.js'), '--codex-hook'], { cwd: work, env }, JSON.stringify({ prompt: 'ordinary prompt', cwd: work }));
     if (hook.status !== 0 || hook.stdout !== '') throw new Error(`An ordinary prompt must pass through the hook in the program: ${hook.stderr}${hook.stdout}`);
+    // When a chat starts the same hook only gets MainSequence ready; Codex would give anything it printed to the model.
+    const started = await run([launcher, path.join(plugin, 'dist/runner.js'), '--codex-hook'], { cwd: work, env }, JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', cwd: work }));
+    if (started.status !== 0 || started.stdout !== '') throw new Error(`The session-start hook must print nothing in the program: ${started.stderr}${started.stdout}`);
     // ms chosen from the desktop app's menu arrives as a skill mention of the installed skill. On Windows the
     // app writes its path with backslashes and escapes a dot that starts a folder name (\\.codex).
     const skill = path.join(plugin, 'skills', 'ms', 'SKILL.md');
@@ -60,7 +63,7 @@ const spawned = (program, args, options, input = '') => new Promise((resolve, re
     const menu = await run([launcher, path.join(plugin, 'dist/runner.js'), '--codex-hook'], { cwd: work, env }, JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: mention, cwd: work }));
     let answer; try { answer = JSON.parse(menu.stdout); } catch { /* reported below */ }
     if (menu.status !== 0 || answer?.decision !== 'block' || !/^MainSequence\n/.test(answer.reason)) throw new Error(`ms chosen from the desktop menu must run in the hook, not reach the model. Prompt ${JSON.stringify(mention)} gave: ${menu.stderr}${menu.stdout}`);
-    console.log(`${name} ${pkg.version} for ${platform} ran the MCP server, the prompt hook and the runner inside the program, with no Node.js on PATH.`);
+    console.log(`${name} ${pkg.version} for ${platform} ran the MCP server, the session-start and prompt hooks and the runner inside the program, with no Node.js on PATH.`);
   } finally {
     server.close();
     // Windows can hold a folder a moment after the processes in it end.
