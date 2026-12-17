@@ -25,7 +25,8 @@ const spawned = (program, args, options, input = '') => new Promise((resolve, re
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'ms-codex-program-'));
   const server = http.createServer();
   try {
-    const release = path.join(work, 'release'), plugin = path.join(work, 'plugin'), home = path.join(work, 'home');
+    // Under a .codex folder, as Codex installs plugins: the desktop app escapes that dot in skill mentions.
+    const release = path.join(work, 'release'), plugin = path.join(work, '.codex', 'plugin'), home = path.join(work, 'home');
     fs.mkdirSync(release); fs.mkdirSync(home);
     // This machine's program stands in for the other platforms' so the manifest is complete.
     const own = path.join(root, 'programs', `${name}-v${pkg.version}-${platform}.${archivesFor(platform)[0]}`);
@@ -52,6 +53,13 @@ const spawned = (program, args, options, input = '') => new Promise((resolve, re
     if (help.status !== 0 || !/MainSequence developer tooling/.test(help.stdout)) throw new Error(`The runner did not run in the program: ${help.stderr}`);
     const hook = await run([launcher, path.join(plugin, 'dist/runner.js'), '--codex-hook'], { cwd: work, env }, JSON.stringify({ prompt: 'ordinary prompt', cwd: work }));
     if (hook.status !== 0 || hook.stdout !== '') throw new Error(`An ordinary prompt must pass through the hook in the program: ${hook.stderr}${hook.stdout}`);
+    // ms chosen from the desktop app's menu arrives as a skill mention of the installed skill. On Windows the
+    // app writes its path with backslashes and escapes a dot that starts a folder name (\\.codex).
+    const skill = path.join(plugin, 'skills', 'ms', 'SKILL.md');
+    const mention = `[$mainsequence:ms](${windows ? skill.replace(/\\(?=\.)/g, '\\\\') : skill})  --help\n`;
+    const menu = await run([launcher, path.join(plugin, 'dist/runner.js'), '--codex-hook'], { cwd: work, env }, JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: mention, cwd: work }));
+    let answer; try { answer = JSON.parse(menu.stdout); } catch { /* reported below */ }
+    if (menu.status !== 0 || answer?.decision !== 'block' || !/^MainSequence\n/.test(answer.reason)) throw new Error(`ms chosen from the desktop menu must run in the hook, not reach the model. Prompt ${JSON.stringify(mention)} gave: ${menu.stderr}${menu.stdout}`);
     console.log(`${name} ${pkg.version} for ${platform} ran the MCP server, the prompt hook and the runner inside the program, with no Node.js on PATH.`);
   } finally {
     server.close();

@@ -69,6 +69,15 @@ test('native slash-menu skill mentions dispatch only for this plugin and stay ou
   assert.equal(calls, 1);
 });
 
+// Windows CI runs this through the built program in scripts/check-program.cjs.
+test('Windows skill mentions: backslashes and the escaped dot of a .folder', { skip: process.platform !== 'win32' && 'Windows paths' }, async () => {
+  const dispatch = async () => { throw new Error('Help must not dispatch an action'); };
+  for (const skillPath of [ownSkill, ownSkill.replace(/\\(?=\.)/g, '\\\\'), ownSkill.replace(/\\/g, '/')]) {
+    const help = await handleCodexPrompt({ prompt: `[$mainsequence:ms](${skillPath})  --help\n` }, dispatch);
+    assert.equal(help?.decision, 'block', skillPath);
+  }
+});
+
 test('desktop trailing newline is accepted for raw commands and native skill mentions', async () => {
   const skillPath = ownSkill;
   const mention = `[$mainsequence:ms](${skillPath})`;
