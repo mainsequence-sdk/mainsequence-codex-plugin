@@ -12,10 +12,11 @@ const pkg = require('../package.json');
 const root = path.resolve(__dirname, '..'), name = 'mainsequence-codex', platform = currentPlatform();
 // Asynchronous, so the server below keeps answering the launcher's download.
 const windows = process.platform === 'win32';
-const run = (argv, options, input = '') => new Promise((resolve, reject) => {
-  const child = windows
-    ? spawn(path.join(process.env.SystemRoot, 'System32', 'cmd.exe'), ['/d', '/s', '/c', `"${argv.map(arg => `"${arg}"`).join(' ')}"`], { ...options, windowsVerbatimArguments: true })
-    : spawn('/bin/sh', argv, options);
+const run = (argv, options, input = '') => windows
+  ? spawned(path.join(process.env.SystemRoot, 'System32', 'cmd.exe'), ['/d', '/s', '/c', `"${argv.map(arg => `"${arg}"`).join(' ')}"`], { ...options, windowsVerbatimArguments: true }, input)
+  : spawned('/bin/sh', argv, options, input);
+const spawned = (program, args, options, input = '') => new Promise((resolve, reject) => {
+  const child = spawn(program, args, options);
   let stdout = '', stderr = '';
   child.stdout.on('data', chunk => { stdout += chunk; }); child.stderr.on('data', chunk => { stderr += chunk; });
   child.on('error', reject); child.on('close', status => resolve({ status, stdout, stderr })); child.stdin.end(input);
@@ -39,11 +40,13 @@ const run = (argv, options, input = '') => new Promise((resolve, reject) => {
     fs.writeFileSync(path.join(plugin, 'runtime/program.txt'), programManifest({ name, version: pkg.version, url: `http://127.0.0.1:${server.address().port}`, dir: release }));
     const env = windows ? windowsEnvironment(home) : { PATH: '/usr/bin:/bin', HOME: home, MAINSEQUENCE_NODE: 'program' };
     const launcher = path.join(plugin, 'runtime', windows ? 'mainsequence-run.cmd' : 'mainsequence-run');
-    // The first start downloads the program; on Windows the MCP server's start below is the first.
-    if (!windows) {
-      const prepared = await run([launcher, '--prepare', path.join(plugin, 'dist/panel-server.js')], { cwd: work, env });
-      if (prepared.status !== 0 || !prepared.stdout.startsWith('program ')) throw new Error(`The program was not downloaded: ${prepared.stderr}`);
-    }
+    // Download the program first, so the MCP exchange below is timed on the installed program. On Windows
+    // mainsequence-run.ps1 does it; the .cmd then finds the program without starting PowerShell.
+    const prepared = windows
+      ? await spawned(path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+        ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(plugin, 'runtime', 'mainsequence-run.ps1'), '--prepare', path.join(plugin, 'dist', 'panel-server.js')], { cwd: work, env })
+      : await run([launcher, '--prepare', path.join(plugin, 'dist/panel-server.js')], { cwd: work, env });
+    if (prepared.status !== 0 || !prepared.stdout.startsWith('program ')) throw new Error(`The program was not downloaded: ${prepared.stderr}`);
     await checkPanel(plugin, env);
     const help = await run([launcher, path.join(plugin, 'dist/runner.js'), '--help'], { cwd: work, env });
     if (help.status !== 0 || !/MainSequence developer tooling/.test(help.stdout)) throw new Error(`The runner did not run in the program: ${help.stderr}`);

@@ -43,3 +43,4 @@ jobs:
       - run: npm run build
       - run: node scripts/build-program.cjs
       - run: node scripts/check-program.cjs
+        timeout-minutes: 10
