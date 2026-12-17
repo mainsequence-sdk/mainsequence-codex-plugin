@@ -15,13 +15,12 @@ All three share one saved session on your machine with the `mainsequence` and
 
 You need the Codex desktop app or the Codex CLI and a MainSequence account. You don't need
 to install Node.js. Each release comes with a MainSequence program for macOS (Apple silicon
-and Intel) and Linux (x64 and arm64): the plugin's server, hook and runner with Node.js in
+and Intel), Linux (x64 and arm64) and Windows (x64 and arm64): the plugin's server, hook and runner with Node.js in
 one executable. A machine without Node.js 22 or newer downloads its program once per
 version (about 30 MB, checked against the SHA-256 pinned in the plugin); a machine with
 Node.js 22 or newer runs the plugin on it and downloads nothing. Repository setup needs Git and SSH; Python repositories need `uv`,
 Vite + React repositories need npm; local image builds need Docker with buildx. The plugin
-runs on macOS and Linux. On Windows the shared sign-in cannot be kept between sessions, so
-the plugin is not supported there yet.
+runs on macOS, Linux and Windows; on Windows the shared sign-in is kept in Credential Manager.
 
 Install it from a chat, in the Codex desktop app or the CLI. Send:
 
