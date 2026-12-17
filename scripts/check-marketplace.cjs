@@ -1,19 +1,8 @@
-// The Codex repository owns its public marketplace; shared devtools owns no catalog.
-const assert = require('node:assert/strict');
+// The Codex repository owns its public marketplace; shared devtools owns no catalog. Its one plugin
+// installs from npm or from the plugin's Git release tag (scripts/lib/git-source.cjs).
 const path = require('node:path');
+const { checkMarketplace } = require('./lib/git-source.cjs');
 const root = path.resolve(__dirname, '..');
-const pkg = require(path.join(root, 'package.json'));
-const marketplace = require(path.join(root, '.agents/plugins/marketplace.json'));
-assert.equal(marketplace.name, 'mainsequence');
-assert.equal(marketplace.interface.displayName, 'MainSequence');
-assert.equal(marketplace.plugins.length, 1);
-const plugin = marketplace.plugins[0];
-assert.equal(plugin.name, 'mainsequence');
-assert.equal(plugin.source.source, 'npm');
-assert.equal(plugin.source.package, pkg.name);
-assert.match(plugin.source.version, /^\d+\.\d+\.\d+$/);
-const compare = (a, b) => a.split('.').map((n, i) => Number(n) - Number(b.split('.')[i])).find(n => n !== 0) ?? 0;
-assert.ok(compare(plugin.source.version, pkg.version) <= 0, 'The marketplace cannot advertise a newer version than the source');
-assert.deepEqual(plugin.policy, { installation: 'AVAILABLE', authentication: 'ON_USE' });
-assert.equal(plugin.category, 'Productivity');
-console.log(`Codex marketplace: ${plugin.name}@${marketplace.name} from ${plugin.source.package}@${plugin.source.version}.`);
+const plugin = checkMarketplace(require(path.join(root, '.agents/plugins/marketplace.json')), require(path.join(root, 'package.json')));
+const from = plugin.source.source === 'npm' ? `${plugin.source.package}@${plugin.source.version}` : `${plugin.source.url} ${plugin.source.ref} (${plugin.source.sha})`;
+console.log(`Codex marketplace: ${plugin.name}@mainsequence ${plugin.source.version} from ${from}.`);

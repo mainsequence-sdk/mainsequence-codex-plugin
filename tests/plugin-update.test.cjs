@@ -66,6 +66,17 @@ test('a dev install, a missing Codex or an unreachable catalog still reports the
   assert.equal(offline.fetched.length, 2, 'a failed check is never reused');
 });
 
+test('a Git source in the catalog gives its version, or else the version its plugin tag names', async () => {
+  const git = { source: 'git-subdir', url: 'https://github.com/mainsequence-sdk/mainsequence-codex-plugin.git', path: 'plugins/mainsequence', ref: 'plugin/v0.7.12', sha: 'a'.repeat(40) };
+  const host = { openBrowser: async () => false, runProcess: async () => ({ exitCode: 1, stdout: '', stderr: '' }) };
+  for (const [source, latest] of [[{ ...git, version: '0.7.12' }, '0.7.12'], [git, '0.7.12'], [{ ...git, ref: 'main' }, null], [{ ...git, ref: 'plugin/vnext' }, null]]) {
+    const fetch = async () => ({ ok: true, text: async () => JSON.stringify({ name: 'mainsequence', plugins: [{ name: 'mainsequence', source }] }) });
+    const data = await createPluginUpdate({ version: '0.7.11', host, fetch, parentExecutable: async () => undefined }).call({ action: 'version' }, signal);
+    assert.equal(data.latest, latest, JSON.stringify(source));
+    assert.equal(data.status, latest ? 'update_available' : 'unknown');
+  }
+});
+
 test("updating refreshes the marketplace, then reinstalls with Codex's own commands", async t => {
   const h = harness(await executable(t), { afterAdd: '0.7.12' });
   await h.plugin.call({ action: 'version' }, signal);

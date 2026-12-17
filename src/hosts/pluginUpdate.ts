@@ -81,7 +81,9 @@ export function createPluginUpdate(options: PluginUpdateOptions) {
     const text = response.ok ? await response.text() : '';
     if (!text || text.length > CATALOG_LIMIT) throw new Error('catalog');
     const plugins = JSON.parse(text)?.plugins;
-    const version = Array.isArray(plugins) ? plugins.find(item => item?.name === 'mainsequence')?.source?.version : undefined;
+    const source = Array.isArray(plugins) ? plugins.find(item => item?.name === 'mainsequence')?.source : undefined;
+    // An npm or Git source names its version; a Git source's ref is also that version's plugin/v<version> tag.
+    const version = typeof source?.version === 'string' ? source.version : /^plugin\/v(.+)$/.exec(typeof source?.ref === 'string' ? source.ref : '')?.[1];
     if (typeof version !== 'string' || !VERSION.test(version)) throw new Error('catalog');
     return version;
   }

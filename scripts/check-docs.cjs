@@ -6,7 +6,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..');
 const pkg = require(path.join(root, 'package.json'));
-const documents = ['README.md', 'docs/agents-tools-panel.md', 'docs/conversational-mcp.md', 'docs/local-development-backend.md', 'docs/adr/0002-conversational-project-mcp-client.md'];
+const documents = ['README.md', 'docs/agents-tools-panel.md', 'docs/conversational-mcp.md', 'docs/local-development-backend.md', 'docs/adr/0002-conversational-project-mcp-client.md', 'docs/adr/0003-git-marketplace-source.md'];
 const versionFree = ['README.md', 'docs/agents-tools-panel.md', 'docs/conversational-mcp.md'];
 for (const filename of documents) {
   const source = fs.readFileSync(path.join(root, filename), 'utf8');

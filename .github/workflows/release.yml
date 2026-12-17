@@ -81,13 +81,20 @@ jobs:
         with:
           name: mainsequence-codex-plugin-release
           include-hidden-files: true
-          path: artifacts/*.tgz
+          path: |
+            artifacts/*.tgz
+            artifacts/git-source.json
       # Before npm: an installed plugin downloads its program from this release.
       - name: Attach the programs to the GitHub release
         if: github.ref_type == 'tag' || inputs.publish
         run: node scripts/publish-programs.cjs
         env:
           GH_TOKEN: ${{ github.token }}
+      # The plugin Codex installs with Git alone: the commit release:check verified, tagged plugin/v<version>
+      # (docs/adr/0003-git-marketplace-source.md). The job summary shows the marketplace source that names it.
+      - name: Publish the verified plugin to Git
+        if: github.ref_type == 'tag' || inputs.publish
+        run: node scripts/publish-git-source.cjs
       - name: Publish the exact verified archive using npm trusted publishing
         if: github.ref_type == 'tag' || inputs.publish
         run: npm publish "./artifacts/dev-mainsequence-codex-plugin-$(node -p 'require("./package.json").version').tgz" --ignore-scripts --access public --provenance

@@ -198,7 +198,9 @@ tool uses.
   with every needed devtools module vendored, and mirrors it to the package root for
   `npm pack`. An installed plugin needs neither this checkout nor an npm download.
 - `.agents/plugins/marketplace.json` is the public marketplace Codex reads from this
-  repository. It names the last published npm version.
+  repository. It names the last published version: the npm package, or the release's own
+  Git commit, tagged `plugin/v<version>`, which Codex installs with Git alone
+  ([ADR 0003](docs/adr/0003-git-marketplace-source.md)).
 - `tests/dependency-boundary.test.cjs` forbids private devtools imports; shared behaviour
   comes only from the exact `@dev-mainsequence/devtools` package API.
 
@@ -218,7 +220,9 @@ lockfile entry.
 
 `npm run release:check` type-checks, builds, runs the tests, checks the release metadata,
 the marketplace and the documentation, packs the standalone artifact and the npm archive,
-and verifies the npm archive as Codex installs it. With the built plugin installed and
+and verifies the npm archive and the plugin's Git commit as Codex installs them;
+`node scripts/verify-git-source.cjs --codex` also installs that commit with the Codex CLI in
+an isolated `CODEX_HOME`. With the built plugin installed and
 trusted in a Codex host, `npm run verify:codex` runs real app-server turns against a
 counted offline model fixture and `npm run verify:codex:reload` checks reloading in an
 existing chat; set `MAINSEQUENCE_CODEX_BINARY` when the Codex CLI is not on `PATH`,
@@ -230,9 +234,15 @@ To release: set the new version in `package.json`, `package-lock.json` and
 `manifests/codex/.codex-plugin/plugin.json`, run `npm run release:check`, merge, and push
 the tag `v<version>`. The release workflow repeats the checks from the published devtools
 archive and publishes the verified npm archive with provenance through npm trusted
-publishing. Published versions are immutable. Write the release notes on the GitHub
-release of that tag. After publishing, read the archive's integrity from the registry
+publishing. It also pushes the tag `plugin/v<version>`: the verified plugin in
+`plugins/mainsequence/` of a commit of its own, built from the commit `v<version>` tags. A
+manual run publishes only from that tag. Published versions and tags are immutable. Write the
+release notes on the GitHub release of `v<version>`. After publishing, advance
+`.agents/plugins/marketplace.json` to the published version. For the Git source, copy the
+entry the release job's summary shows; `node scripts/verify-git-source.cjs --published`
+checks out the pinned commit from GitHub as Codex does and runs it. For the npm source, read
+the archive's integrity from the registry first
 (`npm view @dev-mainsequence/codex-plugin@<version> dist.integrity`; a local `npm pack` has
-another), then advance `.agents/plugins/marketplace.json` to the published version. The
-marketplace stays on the last published version while a release is being prepared;
-`node scripts/check-marketplace.cjs` enforces that it never advertises an unpublished one.
+another). The marketplace stays on the last published version while a release is being
+prepared; `node scripts/check-marketplace.cjs` enforces that it never advertises an
+unpublished one.
