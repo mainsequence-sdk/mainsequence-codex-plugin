@@ -33,9 +33,11 @@ async function main() {
     const vendored = JSON.parse(await fs.readFile(path.join(installed, 'dist/vendor/devtools/package.json'), 'utf8'));
     if (vendored.version !== info.devtools.version) throw new Error('The vendored devtools version must match build-info.');
     const hooks = JSON.parse(await fs.readFile(path.join(installed, 'hooks/hooks.json'), 'utf8'));
-    const hook = hooks.hooks.UserPromptSubmit[0].hooks[0];
-    if (hook.command !== '/bin/sh "${PLUGIN_ROOT}/runtime/mainsequence-run" "${PLUGIN_ROOT}/dist/runner.js" --codex-hook'
-      || hook.commandWindows !== 'cmd /d /c call "${PLUGIN_ROOT}\\runtime\\mainsequence-run.cmd" "${PLUGIN_ROOT}\\dist\\runner.js" --codex-hook') throw new Error('The hook must run the bundled runner through the launcher, on Windows too.');
+    for (const event of ['SessionStart', 'UserPromptSubmit']) {
+      const hook = hooks.hooks[event]?.[0]?.hooks?.[0];
+      if (hook?.command !== '/bin/sh "${PLUGIN_ROOT}/runtime/mainsequence-run" "${PLUGIN_ROOT}/dist/runner.js" --codex-hook'
+        || hook.commandWindows !== 'cmd /d /c call "${PLUGIN_ROOT}\\runtime\\mainsequence-run.cmd" "${PLUGIN_ROOT}\\dist\\runner.js" --codex-hook') throw new Error(`The ${event} hook must run the bundled runner through the launcher, on Windows too.`);
+    }
     if ((await fs.stat(path.join(installed, 'runtime/mainsequence-run'))).mode % 0o1000 !== 0o755) throw new Error('The npm artifact must keep the launcher executable: Codex runs it directly.');
     const runner = path.join(installed, 'dist/runner.js');
     const env = { PATH: process.env.PATH, HOME: temporary };
@@ -43,6 +45,8 @@ async function main() {
     if (help.status !== 0 || !/MainSequence developer tooling/.test(help.stdout)) throw new Error('The bundled runner must print the terminal help: ' + help.stderr);
     const ordinary = spawnSync(process.execPath, [runner, '--codex-hook'], { cwd: temporary, env, input: JSON.stringify({ prompt: 'ordinary prompt', cwd: temporary }), encoding: 'utf8' });
     if (ordinary.status !== 0 || ordinary.stdout !== '') throw new Error('Ordinary prompts must pass through the hook.');
+    const started = spawnSync(process.execPath, [runner, '--codex-hook'], { cwd: temporary, env, input: JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', cwd: temporary }), encoding: 'utf8' });
+    if (started.status !== 0 || started.stdout !== '') throw new Error('The session-start hook must print nothing: Codex gives its output to the model.');
     const mention = `[$mainsequence:ms?label=ms](${path.join(installed, 'skills/ms/SKILL.md')})`;
     const action = spawnSync(process.execPath, [runner, '--codex-hook'], { cwd: temporary, env, input: JSON.stringify({ prompt: mention + ' --help\n', cwd: temporary }), encoding: 'utf8' });
     const output = action.status === 0 ? JSON.parse(action.stdout) : undefined;

@@ -218,6 +218,12 @@ test('built plugin is self-contained and works outside the checkout, including p
   // Windows: Codex runs a hook in PowerShell, or cmd.exe without it; both pass this to cmd.exe unchanged.
   assert.equal(hooks.hooks.UserPromptSubmit[0].hooks[0].commandWindows, 'cmd /d /c call "${PLUGIN_ROOT}\\runtime\\mainsequence-run.cmd" "${PLUGIN_ROOT}\\dist\\runner.js" --codex-hook');
   assert.doesNotMatch(hooks.description, /Node/, 'nobody installs Node.js first');
+  // When a chat starts, the same launcher gets MainSequence ready while Codex shows why the chat waits; Codex
+  // shows a hook's status only after 300 ms, so only a first start that downloads the program shows it.
+  const sessionStart = hooks.hooks.SessionStart[0].hooks[0];
+  assert.deepEqual({ ...sessionStart, statusMessage: undefined }, { ...hooks.hooks.UserPromptSubmit[0].hooks[0], statusMessage: undefined });
+  assert.equal(sessionStart.statusMessage, 'Getting MainSequence ready for this computer (downloads once per version)');
+  assert.equal(hooks.hooks.SessionStart[0].matcher, undefined);
   // The skills give the model the launcher, never a bare `node` that may not exist; the command they give runs.
   const mcpSkill = await fs.readFile(path.join(target, 'skills/mainsequence-mcp/SKILL.md'), 'utf8');
   for (const skill of ['skills/ms/SKILL.md', 'skills/mainsequence-mcp/SKILL.md']) assert.doesNotMatch(await fs.readFile(path.join(target, skill), 'utf8'), /(^|[\s`"])node\s+["<]/m, skill);
@@ -231,6 +237,11 @@ test('built plugin is self-contained and works outside the checkout, including p
   assert.equal(help.status, 0); assert.match(help.stdout, /MainSequence developer tooling/);
   const ordinary = spawnSync(process.execPath, [path.join(target, 'dist/runner.js'), '--codex-hook'], { input: JSON.stringify({ prompt: 'ordinary prompt', cwd: temporary }), cwd: temporary, encoding: 'utf8' });
   assert.equal(ordinary.status, 0); assert.equal(ordinary.stdout, '');
+  // Codex gives a session-start hook's plain output to the model, so this one must print nothing, even for a prompt.
+  for (const source of ['startup', 'resume', 'clear']) {
+    const started = spawnSync(process.execPath, [path.join(target, 'dist/runner.js'), '--codex-hook'], { input: JSON.stringify({ hook_event_name: 'SessionStart', source, prompt: '/ms --help', cwd: temporary }), cwd: temporary, encoding: 'utf8' });
+    assert.equal(started.status, 0, started.stderr); assert.equal(started.stdout, '', source);
+  }
   const mention = `[$mainsequence:ms?label=ms](${path.join(target, 'skills/ms/SKILL.md')})`;
   const action = spawnSync(process.execPath, [path.join(target, 'dist/runner.js'), '--codex-hook'], { input: JSON.stringify({ prompt: mention + ' --help', cwd: temporary }), cwd: temporary, encoding: 'utf8' });
   assert.equal(action.status, 0); assert.equal(JSON.parse(action.stdout).decision, 'block');

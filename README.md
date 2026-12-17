@@ -36,11 +36,15 @@ Install the MainSequence plugin: run `codex plugin marketplace add mainsequence-
    **Yes, proceed**.
 2. Codex adds the `mainsequence` marketplace from this repository and installs the
    plugin.
-3. Review and trust the plugin's hook: `/hooks` in the CLI, or the hook prompt in the
-   desktop app. Installation does not trust hooks, and `/ms` commands do not run until
-   the hook is trusted.
+3. Review and trust the plugin's two hooks: `/hooks` in the CLI, or the hook prompt in the
+   desktop app. One gets MainSequence ready when a chat starts; the other runs `/ms`
+   commands. Installation does not trust hooks, and `/ms` commands do not run until the
+   hooks are trusted.
 4. Start a new chat, or toggle MainSequence off and on in the desktop Plugins settings to
-   reload an existing chat. The chat that ran the install needs this too.
+   reload an existing chat. The chat that ran the install needs this too. On a machine
+   that downloads MainSequence's program, the first message of the first chat shows
+   "Getting MainSequence ready for this computer (downloads once per version)" until the
+   download ends.
 
 From a terminal, run the same two commands, then do steps 3 and 4:
 
@@ -177,6 +181,9 @@ tool uses.
 
 - **`/ms` reaches the model or answers "the hook must be enabled and trusted".** Trust the
   hook (`/hooks`), then start a new chat.
+- **The first message waits on "Getting MainSequence ready for this computer".** MainSequence
+  is downloading its program for this machine, once per version. If it does not finish,
+  check the connection or proxy, then start a new chat.
 - **The panel says you are not signed in.** Use **Settings → Sign in with browser**, or
   `/ms login --backend <url>`. One sign-in per backend is kept on the machine. If another
   MainSequence tool is signed in already, this is Codex's own first sign-in; that tool stays
