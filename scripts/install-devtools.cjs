@@ -13,12 +13,16 @@ const root = path.resolve(__dirname, '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const pin = pkg.dependencies['@dev-mainsequence/devtools'];
 const repository = 'https://github.com/mainsequence-sdk/mainsequence-devtools.git';
+// On Windows npm is npm.cmd, which Node starts only through cmd.exe.
+const npm = (args, options = {}) => process.platform === 'win32'
+  ? spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `"npm ${args.map(arg => /[\s&|<>^]/.test(arg) ? `"${arg}"` : arg).join(' ')}"`], { windowsVerbatimArguments: true, ...options })
+  : spawnSync('npm', args, options);
 const run = (command, args, options = {}) => {
-  const result = spawnSync(command, args, { stdio: 'inherit', ...options });
-  if (result.status !== 0) throw new Error(`${command} ${args.join(' ')} failed with status ${result.status}`);
+  const result = command === 'npm' ? npm(args, { stdio: 'inherit', ...options }) : spawnSync(command, args, { stdio: 'inherit', ...options });
+  if (result.status !== 0) throw new Error(`${command} ${args.join(' ')} failed with status ${result.status}${result.error ? `: ${result.error.message}` : ''}`);
 };
 function published() {
-  const view = spawnSync('npm', ['view', `@dev-mainsequence/devtools@${pin}`, 'version'], { encoding: 'utf8' });
+  const view = npm(['view', `@dev-mainsequence/devtools@${pin}`, 'version'], { encoding: 'utf8' });
   return view.status === 0 && view.stdout.trim() === pin;
 }
 function buildFromSource(temporary) {

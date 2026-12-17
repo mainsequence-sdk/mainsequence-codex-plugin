@@ -12,13 +12,16 @@ test('detached packaged MCP server: tools, immutable UI, validation, no startup 
   t.after(() => fsp.rm(temporary, { recursive: true, force: true }));
   const installed = path.join(temporary, 'plugin'); await fsp.cp(path.resolve('codex'), installed, { recursive: true });
   const mcp = JSON.parse(fs.readFileSync(path.join(installed, '.mcp.json'))).mcpServers.mainsequence;
-  assert.equal(mcp.command, '/bin/sh'); assert.deepEqual(mcp.args, ['./runtime/mainsequence-run.sh', './dist/panel-server.js']);
+  assert.equal(mcp.command, './runtime/mainsequence-run'); assert.deepEqual(mcp.args, ['./dist/panel-server.js']);
   assert.ok(mcp.startup_timeout_sec >= 120, 'the first start may download Node.js (about 30 MB)');
   assert.ok(mcp.tool_timeout_sec >= 120, 'cold project MCP calls exceed the host default of 60 s');
   // Codex starts the server with HOME, USER and PATH only; on Linux secret-tool needs the desktop's session bus to read the shared sign-in.
   for (const name of ['DBUS_SESSION_BUS_ADDRESS', 'XDG_RUNTIME_DIR']) assert.ok(mcp.env_vars.includes(name), `${name} must reach the server`);
   // A chosen Node.js and a download mirror reach the launcher the server starts through.
   for (const name of ['MAINSEQUENCE_NODE', 'MAINSEQUENCE_PROGRAM_MIRROR']) assert.ok(mcp.env_vars.includes(name), `${name} must reach the launcher`);
+  // Codex gives an MCP server only its own list of Windows variables, which has no processor: without these the
+  // Windows launcher cannot tell which program to download.
+  for (const name of ['PROCESSOR_ARCHITECTURE', 'PROCESSOR_ARCHITEW6432']) assert.ok(mcp.env_vars.includes(name), `${name} must reach the launcher`);
   // A catalog written by an earlier chat's server, beside the shared CLI state of this HOME.
   const { projectToolName: toolName } = require('@dev-mainsequence/devtools');
   const stateDir = process.platform === 'darwin' ? path.join(temporary, 'Library', 'Application Support', 'MainSequenceCLI') : process.platform === 'win32' ? path.join(temporary, 'MainSequenceCLI') : path.join(temporary, '.config', 'mainsequence');

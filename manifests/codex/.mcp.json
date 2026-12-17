@@ -1,9 +1,8 @@
 {
   "mcpServers": {
     "mainsequence": {
-      "command": "/bin/sh",
+      "command": "./runtime/mainsequence-run",
       "args": [
-        "./runtime/mainsequence-run.sh",
         "./dist/panel-server.js"
       ],
       "cwd": ".",
@@ -14,7 +13,9 @@
         "DBUS_SESSION_BUS_ADDRESS",
         "XDG_RUNTIME_DIR",
         "MAINSEQUENCE_NODE",
-        "MAINSEQUENCE_PROGRAM_MIRROR"
+        "MAINSEQUENCE_PROGRAM_MIRROR",
+        "PROCESSOR_ARCHITECTURE",
+        "PROCESSOR_ARCHITEW6432"
       ],
       "startup_timeout_sec": 180,
       "tool_timeout_sec": 300

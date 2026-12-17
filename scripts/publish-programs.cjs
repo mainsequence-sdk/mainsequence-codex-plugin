@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
-const { PLATFORMS, ARCHIVES } = require('@dev-mainsequence/devtools/program/build.cjs');
+const { PLATFORMS, archivesFor } = require('@dev-mainsequence/devtools/program/build.cjs');
 const pkg = require('../package.json');
 const root = path.resolve(__dirname, '..'), repository = 'mainsequence-sdk/mainsequence-codex-plugin', tag = `v${pkg.version}`;
 const gh = (args, quiet) => {
@@ -14,7 +14,7 @@ const gh = (args, quiet) => {
   return { ok: result.status === 0, stdout: result.stdout || '' };
 };
 const sha = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-const names = PLATFORMS.flatMap(platform => ARCHIVES.map(ext => `mainsequence-codex-v${pkg.version}-${platform}.${ext}`));
+const names = PLATFORMS.flatMap(platform => archivesFor(platform).map(ext => `mainsequence-codex-v${pkg.version}-${platform}.${ext}`));
 const pinned = fs.readFileSync(path.join(root, 'runtime/program.txt'), 'utf8').split('\n');
 for (const name of names) {
   const file = path.join(root, 'programs', name);
