@@ -9,7 +9,7 @@
       "source": {
         "source": "npm",
         "package": "@dev-mainsequence/codex-plugin",
-        "version": "0.7.24"
+        "version": "0.7.25"
       },
       "policy": {
         "installation": "AVAILABLE",
