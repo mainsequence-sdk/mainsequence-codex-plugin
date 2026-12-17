@@ -1,0 +1,22 @@
+{
+  "name": "mainsequence",
+  "version": "0.7.29",
+  "description": "Message MainSequence agents in Codex chat, recover saved replies, discover project MCPs and run developer commands using your shared session.",
+  "author": {
+    "name": "MainSequence"
+  },
+  "license": "MIT",
+  "hooks": "./hooks/hooks.json",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "MainSequence",
+    "shortDescription": "Agents, messages and tools with your shared MainSequence session.",
+    "developerName": "MainSequence",
+    "category": "Productivity",
+    "websiteUrl": "https://www.main-sequence.io/",
+    "composerIcon": "./assets/mainsequence-icon.svg",
+    "logo": "./assets/mainsequence-icon.svg",
+    "logoDark": "./assets/mainsequence-icon.svg"
+  },
+  "mcpServers": "./.mcp.json"
+}

@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MainSequence</title>
+<style>
+:root{--brand-image: none;color-scheme:light dark;font-family:var(--font-sans,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif);font-size:var(--font-text-sm-size,13px);line-height:1.5;color:var(--color-text-primary,light-dark(#242424,#eee));background:var(--color-background-primary,light-dark(#fff,#181818));--muted:var(--color-text-secondary,light-dark(#666,#aaa));--border:var(--color-border-secondary,light-dark(#e5e5e5,#353535));--surface:var(--color-background-secondary,light-dark(#f5f5f5,#242424));--ink:var(--color-text-primary,light-dark(#242424,#eee));--paper:var(--color-background-primary,light-dark(#fff,#181818))}*{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit;color:inherit}button{border:1px solid var(--border);border-radius:var(--border-radius-md,7px);background:transparent;padding:5px 10px;min-height:30px;cursor:pointer;white-space:nowrap}button:hover{background:var(--surface)}button:disabled{opacity:.45;cursor:default}button.primary,nav button[aria-selected=true]{background:var(--ink);color:var(--paper);border-color:transparent}button.primary:hover,nav button[aria-selected=true]:hover{opacity:.85}button.plain{border-color:transparent;padding:4px 6px}button.name{text-align:left;white-space:normal;padding:0;border:0;min-height:24px;font-weight:600;background:none}button.name:hover{text-decoration:underline;text-underline-offset:3px}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px}input,select,textarea{border:1px solid var(--border);border-radius:var(--border-radius-md,7px);background:transparent;padding:6px 9px;min-height:32px;min-width:0}select{max-width:100%}input{flex:1}textarea{width:100%;resize:vertical;min-height:75px;line-height:1.5}label,small,.caption{font-size:12px;color:var(--muted)}h1,h2,h3{overflow-wrap:anywhere}h1{font-size:15px;font-weight:600;letter-spacing:-.2px;margin:0}h2{font-size:15px;font-weight:600;margin:0}h3{font-size:13px;margin:0;font-weight:600}p{margin:4px 0;overflow-wrap:anywhere}.muted{color:var(--muted)}.stack{display:flex;flex-direction:column;gap:10px}.row{display:flex;align-items:center;gap:8px;min-width:0}.wrap{flex-wrap:wrap}.between{justify-content:space-between}.grow{flex:1;min-width:0}.brand{gap:8px}.brand-mark{width:23px;height:23px;background:var(--ink);mask:var(--brand-image) center/contain no-repeat;-webkit-mask:var(--brand-image) center/contain no-repeat}.account-row{gap:8px;flex-wrap:wrap;margin-top:10px}.account-row select{max-width:190px;font-size:12px;min-height:28px;padding:3px 7px}.account-name{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.account-name:before{content:'●';font-size:7px;vertical-align:2px;margin-right:6px}.shell{max-width:920px;margin:auto;min-height:100vh;display:flex;flex-direction:column}.header{position:sticky;top:0;z-index:2;background:var(--paper);padding:16px 16px 0}nav{display:flex;gap:3px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--border)}nav button{border:0;padding:5px 10px;color:var(--muted)}.content{padding:16px;flex:1}.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:10px}.toolbar input{width:100%}.notice:empty{display:none}.notice{margin:0 0 12px;color:var(--muted);font-size:12px}.item{padding:10px 0;border-bottom:1px solid var(--border);min-width:0}.item:last-child{border-bottom:0}.item .caption{margin-top:1px}.agent-icon{width:22px;height:22px;flex-shrink:0;object-fit:contain;align-self:flex-start;margin-top:2px}.agent-icon.mask{background:var(--ink);mask:var(--agent-image) center/contain no-repeat;-webkit-mask:var(--agent-image) center/contain no-repeat}.agent-icon.large{width:34px;height:34px}.agent-placeholder{font-size:22px;line-height:22px;color:var(--muted);text-align:center}.detail-heading{flex-wrap:wrap;margin:12px 0 16px}.detail-heading h2{font-size:18px}.detail-section{margin:18px 0}.detail-section h3{margin-bottom:8px}.facts{display:grid;grid-template-columns:auto 1fr;gap:5px 18px;margin:12px 0;font-size:12px}.facts dt{color:var(--muted)}.facts dd{margin:0;text-align:right;overflow-wrap:anywhere}.card{border:1px solid var(--border);border-radius:var(--border-radius-lg,10px);padding:12px;margin-bottom:12px}.card>h2,.card>h3{margin-bottom:9px}.empty{padding:26px 4px}.empty h2{margin-bottom:5px}.pager{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px}.pager button{border:0;color:var(--muted)}details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--font-mono,ui-monospace,monospace);padding:10px;background:var(--surface);border-radius:7px;max-height:280px;overflow:auto}code{font-family:var(--font-mono,ui-monospace,monospace);font-size:.92em}.markdown p{white-space:pre-wrap;margin:8px 0}.markdown ul{padding-left:20px;margin:8px 0}.markdown h3{margin-top:14px}.example{white-space:normal;text-align:left;width:100%;margin-top:6px}.composer{position:sticky;bottom:0;background:var(--paper);border-top:1px solid var(--border);padding:12px 16px;z-index:1}.composer .row{margin-bottom:8px}.composer>.row:last-child{flex-wrap:wrap;gap:6px}.composer>.row:last-child>.row{margin:0 0 0 auto}.composer textarea{border:0;background:var(--surface);margin-bottom:8px}.composer .caption{margin:2px 0 0}.selected-label{font-size:11px;color:var(--muted)}#delivery-notice{margin:0;font-size:12px}#delivery-notice:not(:empty){padding:8px 16px;border-top:1px solid var(--border)}.receipt{white-space:pre-wrap;overflow-wrap:anywhere;border-left:2px solid var(--border);padding-left:10px;margin-top:8px}.review{padding:12px;border:1px solid var(--ink);border-radius:8px;margin:12px 0}.result-label{font-size:12px;color:var(--muted)}footer{padding:0 16px 12px;color:var(--muted);font-size:11px}#deliveries{padding:0 16px 16px}#deliveries>summary{padding:8px 0}#account-issue:empty{display:none}#account-issue{font-size:12px;padding-top:8px}#confirmation:empty{display:none}[hidden]{display:none!important}@media(max-width:400px){.header{padding:12px 12px 0}.content{padding:12px}.composer{padding:12px}nav{gap:0}nav button{padding:5px 8px}.account-row select{max-width:160px}.toolbar{gap:4px}.toolbar button{padding:5px 7px}.facts{gap:5px 10px}}input[type=checkbox]{flex:none;width:16px;min-height:16px;height:16px;margin:0;accent-color:var(--ink)}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+
+:root{font-size:var(--font-text-sm-size,14px)}.header{padding:20px 20px 0}.content{padding:8px 20px 20px}.brand h1{font-size:16px}.brand-mark{width:24px;height:24px}.account-row{margin-top:12px;gap:8px}.account-row select,.account-name{font-size:13px}.account-row select{width:108px}.account-row{gap:6px}.utility{margin-left:auto;gap:4px}nav{border-bottom:0;gap:4px;padding:10px 0 0}.item{border:0;padding:9px 0}.item h3,button.name{font-size:14px}.caption,small{font-size:13px}.field{display:flex;flex-direction:column;gap:5px;margin:10px 0}.field input,.field select{width:100%}.selected{background:var(--surface)}.card .row{flex-wrap:wrap}.card{margin:10px 0 14px;padding:14px}.detail-heading{margin:8px 0}.detail-heading h2{font-size:16px}#results>h2{margin:10px 0}#results>h3{margin-top:16px}.toolbar{margin:0 0 6px}#footer{display:none}.shell{max-width:none}.account-name{overflow-wrap:anywhere;white-space:normal}.review p{white-space:pre-wrap}
+.account-name[data-status=connected]:before{color:var(--color-text-success,light-dark(#16803d,#40c977))}.account-name[data-status=error]:before{color:var(--color-text-danger,light-dark(#b42318,#ff6764))}.account-name[data-status=warning]:before{color:var(--color-text-warning,light-dark(#9a6700,#e3b341))}#login-notice:empty{display:none}#login-notice{font-size:12px;padding-top:8px;color:var(--color-text-warning,light-dark(#9a6700,#e3b341))}.account-row select{width:auto;min-width:132px;max-width:220px}
+@media(max-width:400px){.header{padding:14px 12px 0}.content{padding:8px 12px 16px}.account-row{gap:4px}.utility{margin-left:0}.account-name{font-size:12px}.account-row select{max-width:180px}nav button{padding:5px 7px}.toolbar{flex-wrap:wrap}button{max-width:100%;white-space:normal}.row.between{flex-wrap:wrap}.card{padding:10px}}
+.brand{flex-wrap:wrap;row-gap:2px}.version{color:var(--muted);font-size:12px}.release{gap:6px;font-size:12px;white-space:normal}.release button{min-height:24px;padding:2px 8px;font-size:12px}.release .ok{color:var(--color-text-success,light-dark(#16803d,#40c977))}.release .warn{color:var(--color-text-warning,light-dark(#9a6700,#e3b341))}.plugin-help{margin:10px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 4px}.chips button{min-height:26px;padding:2px 10px;font-size:12px;border-color:var(--border);color:var(--muted)}.chips button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:transparent}.badge{display:inline-block;font-size:11px;line-height:16px;padding:0 6px;border:1px solid var(--border);border-radius:999px;color:var(--muted);white-space:nowrap;font-weight:400}.badge[class*=tone-]{border-color:currentColor}.dots{display:inline-flex;gap:3px;align-items:center;min-height:12px}.dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}.tone-ok{color:var(--color-text-success,light-dark(#16803d,#40c977))}.tone-bad{color:var(--color-text-danger,light-dark(#b42318,#ff6764))}.tone-off{color:var(--color-text-tertiary,light-dark(#9a9a9a,#6f6f6f))}.tone-live{color:var(--color-text-info,light-dark(#0969da,#4493f8))}.tone-warn{color:var(--color-text-warning,light-dark(#9a6700,#e3b341))}.release-end{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;align-self:flex-start;padding-top:5px}.watch-note:empty{display:none}
+</style></head><body>
+<main class="shell">
+<header class="header">
+<div class="row between"><div class="row brand"><span id="brand-mark" class="brand-mark" aria-hidden="true"></span><h1>MainSequence</h1><span id="plugin-version" class="version"></span><span id="plugin-release" class="row release" aria-live="polite"></span></div></div>
+<div class="row account-row"><span id="account" class="account-name">Connecting…</span><select id="environment" aria-label="Environment" disabled><option value="">Choose environment</option></select><div class="row utility"><button id="activity-tab" class="plain muted" aria-label="Activity">Activity</button><button id="settings-tab" class="plain muted" aria-label="Settings">Settings</button></div></div>
+<p id="account-issue" role="status" class="muted"></p>
+<p id="login-notice" role="status"></p>
+<div id="plugin-help" class="review plugin-help" role="status" hidden></div>
+<nav role="tablist" aria-label="MainSequence"><button id="home-tab" role="tab">Home</button><button id="code-tab" role="tab">Code</button><button id="releases-tab" role="tab">Releases</button><button id="projects-tab" role="tab">Projects</button><button id="agents-tab" role="tab" aria-selected="true">Agents</button><button id="tools-tab" role="tab">Tools</button></nav>
+</header>
+<section class="content" id="directory" role="tabpanel" aria-labelledby="agents-tab">
+<div id="confirmation" role="region" aria-label="Review action"></div>
+<div id="list-toolbar" class="toolbar"><form id="search-form" class="row grow"><input id="search" type="search" aria-label="Search agents" placeholder="Search agents" maxlength="300" disabled><button id="search-button" class="plain" disabled>Search</button></form><div id="code-filters" class="row" hidden><button id="code-all" class="plain" type="button">All</button><button id="code-local" class="plain" type="button">Local</button></div><button id="refresh" class="plain muted" disabled>Refresh</button></div>
+<p id="notice" class="notice" role="status" aria-live="polite">Loading account status…</p><div id="results"></div>
+<div id="pager" class="pager" hidden><button id="previous">Previous</button><small id="page"></small><button id="next">Next</button></div>
+</section>
+<details id="deliveries" hidden><summary>Messages and recovery</summary><p class="caption">Recover the saved request after Stop. A saved reply is returned without another send.</p><button id="refresh-deliveries" class="plain muted">Refresh messages</button><div id="delivery-results"></div></details>
+<footer id="footer">Shared MainSequence session</footer>
+<div id="delivery-notice" role="status" aria-live="polite" class="muted"></div>
+<section id="composer" class="composer" hidden aria-label="Selected MainSequence agent">
+<div class="row between"><div class="grow"><div class="selected-label">Talking to</div><h3 id="recipient"></h3></div><button id="switch-agent" class="plain muted">Switch agent</button><button id="close-composer" class="plain muted">End</button></div>
+<label id="response-kind-field" class="row" hidden>Response <select id="response-kind" aria-label="Agent response mode"></select></label>
+<textarea id="message" aria-label="Message to selected agent" maxlength="64000" placeholder="Message this agent…"></textarea>
+<div class="row between"><small>Replies stay in this Codex chat</small><div class="row"><button id="draft-message" class="plain">Draft</button><button id="send-message" class="primary">Send in Codex</button></div></div>
+</section>
+</main>
+<script type="module">
+const BUILD = /* MAINSEQUENCE_PANEL_BUILD */ null;
+const $ = id => document.getElementById(id), pending = new Map();
+const sections = ['home', 'code', 'releases', 'projects', 'agents', 'tools', 'activity', 'settings'];
+let preparationGeneration=0, recipientKinds=[];
+let recipient = null, draftRequest = null, messageBusy = false, deliveryGeneration = 0, savedRequests = [];
+let sequence = 0, generation = 0, connected = false, busy = false, snapshot = null, catalog = 'agents', offset = 0, currentPage = null, addingTools = false;
+const assetCache = new Map(), toolCache = new Map(), activity = [];
+// Agent icons change in Command Center without any event reaching the panel. While the Agents list or an
+// agent's details stay on screen, the shown icons are re-read once a minute (the shared transport keeps a
+// directory read for 30 s, so this is a fresh read without invalidating other panels' caches) and only a
+// changed icon is redrawn, in place. The timer ends with the screen and pauses after 240 re-checks.
+const ICON_RECHECK_MS = 60000, ICON_RECHECK_LIMIT = 240, drawnIcons = new Map();
+let iconWatch = null, iconChecks = 0;
+// The running version is always in the header. The server compares it with the published marketplace catalog and,
+// after the person confirms, updates through Codex's own plugin commands; the new version loads in a new chat.
+const UPDATE_COMMANDS = ['codex plugin marketplace upgrade mainsequence', 'codex plugin add mainsequence@mainsequence'];
+let pluginState = null, pluginBusy = '';
+// A saved login ends at a fixed moment, its refresh token's expiry, which devtools reports as sessionEndsAt; renewing
+// does not move it. The header warns a day before and says when it ended from then on, in local time. While the panel
+// stays open a timer redraws the header at the warning and at the end; the next request then refuses the old view.
+const LOGIN_WARN_MS = 86400000, MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+let loginTimer = null;
+function loginWhen(at, now) {
+  const date = new Date(at), day = value => new Date(value).toDateString(), two = value => String(value).padStart(2, '0');
+  const named = { [day(now)]: 'today', [day(now + 86400000)]: 'tomorrow', [day(now - 86400000)]: 'yesterday' }[day(at)];
+  return (named || 'on ' + date.getDate() + ' ' + MONTHS[date.getMonth()]) + ' at ' + two(date.getHours()) + ':' + two(date.getMinutes());
+}
+function loginNotice(account, now) { const at = Date.parse(account?.sessionEndsAt); return Number.isFinite(at) ? { kind: at <= now ? 'ended' : at - now <= LOGIN_WARN_MS ? 'soon' : 'active', at, when: loginWhen(at, now) } : null; }
+function renderAccount(state) {
+  clearTimeout(loginTimer); loginTimer = null;
+  const a = state.account, now = Date.now(), notice = loginNotice(a, now), ended = notice?.kind === 'ended', soon = a.authenticated && notice?.kind === 'soon';
+  accountIndicator(ended ? 'Session ended' : a.authenticated ? (a.username || 'Signed in') : 'Not signed in', ended ? 'error' : soon ? 'warning' : a.authenticated && a.checked ? 'connected' : state.issue ? 'error' : 'pending');
+  $('account-issue').textContent = state.issue?.message || (!a.authenticated && !ended ? 'Sign in with /ms login, then refresh.' : '');
+  $('login-notice').textContent = ended ? 'MainSequence session ended ' + notice.when + ' — sign in again (/ms login), then refresh.' : soon ? 'MainSequence session ends ' + notice.when + ' — sign in again (/ms login)' : '';
+  const next = notice && !ended ? (soon ? notice.at : notice.at - LOGIN_WARN_MS) - now : 0;
+  if (connected && next > 0) loginTimer = setTimeout(() => { if (snapshot === state) renderAccount(state); }, Math.min(next, 2147483647));
+}
+function watchIcons(run, load) {
+  clearTimeout(iconWatch);
+  iconWatch = setTimeout(async () => {
+    if (!connected || run !== generation || iconChecks >= ICON_RECHECK_LIMIT) return;
+    iconChecks++;
+    try {
+      const current = await load();
+      if (run !== generation) return;
+      for (const { uid, icon: next } of current) {
+        if (JSON.stringify(next ?? null) === JSON.stringify(assetCache.get(uid) ?? null)) continue;
+        if (next) assetCache.set(uid, next); else assetCache.delete(uid);
+        const drawn = drawnIcons.get(uid) || new Set();
+        for (const entry of [...drawn]) { drawn.delete(entry); entry.el.replaceWith(icon(uid, entry.large)); }
+      }
+    } catch { /* A failed re-check keeps the drawn icons; the next one tries again. */ }
+    if (run === generation) watchIcons(run, load);
+  }, ICON_RECHECK_MS);
+}
+const environmentKey = state => state?.account?.checked ? 'mainsequence.environment.' + JSON.stringify([state.account.backend,state.account.username]) : null;
+function rememberedEnvironment(state) {try {const key=environmentKey(state);return key ? localStorage.getItem(key) : null;} catch {return null;}}
+function rememberEnvironment() {try {const key=environmentKey(snapshot),uid=$('environment').value;if(key && snapshot.environments.some(e=>e.uid===uid))localStorage.setItem(key,uid);} catch {}}
+function accountIndicator(label,status='pending') {
+  const account=$('account');account.textContent=label;account.setAttribute('data-status',status);
+  const description=status==='connected'?'Connected':status==='error'?'Connection needs attention':status==='warning'?'Session ends soon':'Connection not verified';
+  account.setAttribute('title',description);account.setAttribute('aria-label',description+': '+label);
+}
+function rpc(method, params = {}) {
+  const id = ++sequence;
+  return new Promise((resolve, reject) => { const timeout = setTimeout(() => { pending.delete(id); reject(new Error('Codex did not respond. Refresh to try again.')); }, 125000); pending.set(id, { resolve, reject, timeout }); parent.postMessage({ jsonrpc: '2.0', id, method, params }, '*'); });
+}
+function styles(context = {}) {
+  for (const [key, value] of Object.entries(context.styles?.variables || {})) if (/^--[a-zA-Z0-9_-]+$/.test(key) && typeof value === 'string') document.documentElement.style.setProperty(key, value);
+  if (['light', 'dark'].includes(context.theme)) document.documentElement.style.colorScheme = context.theme;
+}
+function node(tag, value, cls) { const item = document.createElement(tag); if (value !== undefined) item.textContent = value; if (cls) item.className = cls; return item; }
+function append(parent,...children) {parent.append(...children.filter(Boolean));}
+function group(cls, ...children) { const e = node('div', undefined, cls); e.append(...children.filter(Boolean)); return e; }
+function button(label, fn, cls = 'plain') { const b = node('button', label, cls); b.onclick = async (...args) => { try { return await fn(...args); } catch(error) { failure(error); } }; return b; }
+function card(title, ...children) { return group('card', node('h2', title), ...children); }
+function caption(text) { return node('p', text, 'caption'); }
+function empty(title, detail) { return group('empty', node('h2', title), caption(detail)); }
+function facts(values) { const dl = node('dl', undefined, 'facts'); for (const [k, v] of values) if (v) dl.append(node('dt', k), node('dd', v)); return dl; }
+function details(label, content) { const d = node('details'); d.append(node('summary', label), content); return d; }
+function controls() { const ready = connected && snapshot?.contextId && $('environment').value; $('refresh').disabled = !connected || busy; $('environment').disabled = !snapshot?.contextId; $('search').disabled = !ready; $('search-button').disabled = !ready || busy; $('previous').disabled = busy || offset === 0; $('next').disabled = busy || !currentPage || currentPage.semantic || offset + currentPage.results.length >= currentPage.count || !currentPage.results.length; $('directory').setAttribute('aria-busy', String(busy)); for (const id of ['send-message', 'draft-message']) $(id).disabled = messageBusy || !recipient || !ready; $('message').disabled = messageBusy; $('response-kind').disabled = messageBusy || !recipient || recipientKinds.length < 2 || Boolean(recipient.taskRequestId); $('refresh-deliveries').disabled = !connected || !snapshot?.messagingAvailable; }
+function clearResults() { clearTimeout(iconWatch); drawnIcons.clear(); stopWatch(); clearTimeout(ageTimer); $('code-filters').hidden=catalog!=='code';$('search-button').hidden=catalog==='code'; $('results').replaceChildren(); $('pager').hidden = true; currentPage = null; $('confirmation').replaceChildren(); }
+function clearComposer() { ++preparationGeneration; recipient = null; recipientKinds=[]; draftRequest = null; $('response-kind-field').hidden=true; $('composer').hidden = true; $('message').value = ''; }
+function errorText(error) { return [error.result && error.code ? error.code + ': ' + error.message : error.message, error.effects?.message, error.result ? JSON.stringify(error.result.structuredContent || error.result.content || error.result, null, 2) : ''].filter(Boolean).join('\n'); }
+function failure(error) { $('notice').textContent = errorText(error); if (['CONTEXT_CHANGED', 'AUTH_REJECTED', 'NOT_AUTHENTICATED'].includes(error.code)) { snapshot = null; workspaceContext=null;operationCache=[];folderBranch=null;releaseMine=false;clearComposer(); ++deliveryGeneration; savedRequests = []; assetCache.clear(); $('deliveries').hidden = true; $('delivery-results').replaceChildren(); $('environment').value = ''; clearResults(); accountIndicator('Session needs refreshing','error'); } }
+async function call(name, args = {}) { const output = await rpc('tools/call', { name, arguments: args }); const data = output.structuredContent || JSON.parse(output.content?.find(c => c.type === 'text')?.text || '{}'); if (output.isError || data.error) throw Object.assign(new Error(data.error?.message || 'MainSequence could not complete this action.'), { code: data.error?.code, result: data.result, effects: data.effects }); if (!BUILD || data.build?.panelId !== BUILD.panelId) throw Object.assign(new Error('The panel and server versions differ. Reopen MainSequence from its newest app card.'), { code: 'CONTEXT_CHANGED' }); return data; }
+function renderPlugin() {
+  const p = pluginState || {}, box = $('plugin-release');
+  $('plugin-version').textContent = BUILD?.version ? 'v' + BUILD.version : '';
+  box.replaceChildren(pluginBusy === 'update' ? node('span', 'Updating to ' + p.latest + '…', 'muted') : pluginBusy === 'check' ? node('span', 'Checking for updates…', 'muted')
+    : p.status === 'update_available' ? button('Update to ' + p.latest, updatePlugin, 'primary')
+    : p.status === 'restart_required' ? node('span', p.installed + ' installed · start a new chat', 'warn')
+    : p.status === 'current' ? node('span', '● Up to date', 'ok')
+    : connected ? button('Check for updates', () => checkPlugin(true), 'plain muted') : node('span'));
+}
+async function checkPlugin(recheck = false) {
+  if (pluginBusy) return;
+  pluginBusy = 'check'; renderPlugin();
+  try { pluginState = await call('mainsequence_plugin', { action: 'version', ...(recheck ? { recheck: true } : {}) }); }
+  catch { pluginState = { ...pluginState, status: pluginState?.status === 'restart_required' ? 'restart_required' : 'unknown' }; }
+  finally { pluginBusy = ''; renderPlugin(); }
+}
+function pluginHelp(message) {
+  const help = $('plugin-help'); help.hidden = !message;
+  help.replaceChildren(...(message ? [node('p', message), caption('Update from a terminal, then start a new chat:'), node('pre', UPDATE_COMMANDS.join('\n')), button('Dismiss', () => pluginHelp(''), 'plain muted')] : []));
+}
+function updatePlugin() {
+  const p = pluginState;
+  if (!p?.updateSupported) return pluginHelp('This chat cannot run Codex’s plugin commands, or MainSequence was not installed from the mainsequence marketplace.');
+  review('Update MainSequence', 'Codex refreshes the mainsequence marketplace and installs MainSequence ' + p.latest + '. This chat keeps ' + BUILD.version + ' until you start a new chat.', generation, async () => {
+    pluginBusy = 'update'; pluginHelp(''); renderPlugin();
+    try { pluginState = { ...pluginState, ...await call('mainsequence_plugin', { action: 'update' }) }; }
+    catch (error) { pluginHelp(error.message); }
+    finally { pluginBusy = ''; renderPlugin(); }
+  });
+}
+function selection() { return { contextId: snapshot.contextId, environmentUid: $('environment').value }; }
+const environmentName = () => snapshot?.environments.find(e => e.uid === $('environment').value)?.name || 'this environment';
+async function view(kind, args = {}, target = selection()) { return call('mainsequence_view', { ...target, view: kind, ...args }); }
+function stateLabel(request) { if(request.task) return 'Task · '+(request.task.status || (request.task.terminal ? 'finished' : 'accepted')); return { pending: 'Waiting for Codex', preparing: 'Preparing agent', sending: 'Waiting for reply', delivered: 'Reply received', failed: 'Could not send', uncertain: 'Delivery unknown · resend blocked', cancelled: 'Cancelled', expired: 'Expired' }[request.state] || request.state; }
+function latestAgent(uid, env) { return [...savedRequests].reverse().find(r => r.agentUid === uid && r.environmentUid === env); }
+function defaults(agent) { return [agent.defaults?.provider, agent.defaults?.model, agent.defaults?.thinking].filter(Boolean).join(' · '); }
+function icon(uid, large = false) { const e = drawIcon(uid, large); if (!drawnIcons.has(uid)) drawnIcons.set(uid, new Set()); drawnIcons.get(uid).add({ el: e, large }); return e; }
+function drawIcon(uid, large = false) { const asset = assetCache.get(uid), reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; const source = asset && (reduced ? asset.stillSource : asset.source); if (source && /^data:image\/(png|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(source)) { const e = node(asset.rendering === 'mask' ? 'span' : 'img', undefined, 'agent-icon' + (large ? ' large' : '') + (asset.rendering === 'mask' ? ' mask' : '')); if (asset.rendering === 'mask') e.style.setProperty('--agent-image', 'url("' + source + '")'); else { e.src = source; e.alt = ''; } e.style.imageRendering = asset.imageRendering; e.setAttribute('aria-hidden', 'true'); return e; } const e = node('span', '◇', 'agent-icon agent-placeholder' + (large ? ' large' : '')); e.setAttribute('aria-hidden', 'true'); return e; }
+// A small Markdown subset; every content node is text. Remote HTML and links never execute.
+function markdown(value) { const root = node('div', undefined, 'markdown'); let list; for (const line of String(value || '').split('\n')) { if (/^[-*] /.test(line)) { if (!list) { list = node('ul'); root.append(list); } list.append(node('li', line.slice(2))); } else { list = null; root.append(node(/^#{1,6} /.test(line) ? 'h3' : 'p', line.replace(/^#{1,6} /, ''))); } } return root; }
+function responseKinds(kinds, selected) {
+  recipientKinds = ['message','task'].filter(kind=>kinds.includes(kind));
+  $('response-kind').replaceChildren(...recipientKinds.map(kind=>{const option=node('option',kind==='task'?'Task':'Message');option.value=kind;return option;}));
+  $('response-kind').value=selected; $('response-kind-field').hidden=recipientKinds.length===0;
+}
+async function talk(agent, target) { if (messageBusy) return; const preserved = $('message').value;
+  const same=recipient?.agentUid===agent.uid && recipient?.environmentUid===target.environmentUid;
+  const kind=same && agent.responseKinds?.includes(recipient.responseKind) ? recipient.responseKind : agent.responseKinds?.includes('message') ? 'message' : 'task';
+  if(!same) draftRequest=null;
+  recipient = { ...target, agentUid: agent.uid, name: agent.name, responseKind:kind, ...((conversationKeys.get(agent.uid)||latestAgent(agent.uid,target.environmentUid)?.conversationKey) ? {conversationKey:conversationKeys.get(agent.uid)||latestAgent(agent.uid,target.environmentUid)?.conversationKey} : {}) };
+  responseKinds(agent.responseKinds || [],kind); $('recipient').textContent = agent.name; $('composer').hidden = false; $('message').value = preserved; controls(); $('message').focus();
+  const selected={...recipient}; delete selected.name;delete selected.responseKind;delete selected.taskRequestId;const run=++preparationGeneration;$('delivery-notice').textContent='Preparing '+agent.name+'…';
+  try{await call('mainsequence_agent_prepare',selected);if(run===preparationGeneration && recipient?.agentUid===agent.uid)$('delivery-notice').textContent='Agent ready · no message sent';}catch(error){if(run===preparationGeneration)$('delivery-notice').textContent=error.message;}
+}
+async function continueTask(request) {
+  if(messageBusy)return;
+  if(!snapshot?.environments.some(env=>env.uid===request.environmentUid)){failure(new Error('This task’s environment is no longer available. Refresh your account.'));return;}
+  if($('environment').value!==request.environmentUid){$('environment').value=request.environmentUid;await $('environment').onchange();}
+  if(!snapshot?.contextId)return;
+  recipient={contextId:snapshot.contextId,environmentUid:request.environmentUid,agentUid:request.agentUid,name:request.agentName,responseKind:'task',taskRequestId:request.requestId,...(request.conversationKey?{conversationKey:request.conversationKey}:{})};
+  draftRequest=null;responseKinds(['task'],'task');$('recipient').textContent=request.agentName;$('composer').hidden=false;$('message').value='';controls();$('message').focus();
+}
+function talkButton(agent, target) { const b = button('Talk', () => talk(agent, target)); b.disabled = !snapshot?.messagingAvailable || !agent.responseKinds?.some(k=>['message','task'].includes(k)) || agent.runtimeState === 'not_deployed'; if (b.disabled) b.title = agent.responseKinds?.includes('message') ? 'Open from a Codex chat to talk.' : 'This agent does not support direct messages.'; return b; }
+function agentRow(agent, target, run) { if(agent.icon)assetCache.set(agent.uid,agent.icon);else assetCache.delete(agent.uid); const latest = latestAgent(agent.uid, target.environmentUid); return group('item row', icon(agent.uid), group('grow', button(agent.name, () => agentDetail(agent, target, run), 'name'), caption(defaults(agent)), latest && caption(stateLabel(latest)), !agent.responseKinds?.includes('message') && caption('Task agent')), talkButton(agent, target)); }
+async function refresh() {
+  clearComposer();assetCache.clear();++deliveryGeneration;$('delivery-results').replaceChildren();$('deliveries').hidden=true;
+  const run=++generation,previous=$('environment').value,previousKey=environmentKey(snapshot);
+  busy=true;snapshot=null;clearResults();controls();accountIndicator('Checking your session…');
+  clearTimeout(loginTimer);$('account-issue').textContent='';$('login-notice').textContent='';$('notice').textContent='';
+  try {
+    const state=await call('mainsequence_open');if(run!==generation)return;snapshot=state;
+    renderAccount(state);
+    const placeholder=node('option',state.environments.length?'Choose environment ('+state.environments.length+')':state.issue?'Environments unavailable':'No environments available');placeholder.value='';
+    $('environment').replaceChildren(placeholder,...state.environments.map(env=>{const option=node('option',env.name);option.value=env.uid;return option;}));
+    const candidates=[previousKey===environmentKey(state)?previous:null,state.selectedEnvironmentUid,rememberedEnvironment(state),state.environments.length===1?state.environments[0].uid:null];
+    $('environment').value=candidates.find(uid=>state.environments.some(e=>e.uid===uid))||'';rememberEnvironment();
+    busy=false;controls();
+    // The account and environment must be usable even if receipt loading is slow.
+    if(state.messagingAvailable)void loadDeliveries();
+    await discover(0);
+  } catch(error) {if(run===generation){accountIndicator('Account status unavailable','error');failure(error);}}
+  finally {if(run===generation){busy=false;controls();}}
+}
+function pageControls(page) { currentPage = page; $('pager').hidden = page.count <= 20; $('page').textContent = page.semantic ? `${page.results.length} ranked results` : `${page.results.length ? offset + 1 : 0}–${offset + page.results.length} of ${page.count}`; }
+function back(label, fn) { return button('← ' + label, fn, 'plain muted'); }
+async function detail(load, draw) { const run = ++generation; busy = true; clearResults(); $('list-toolbar').hidden = true; $('notice').textContent = 'Loading…'; controls(); try { const data = await load(); if (run !== generation) return; $('notice').textContent = ''; draw(data, run); } catch (error) { if (run === generation) { failure(error); append($('results'),back(catalog[0].toUpperCase() + catalog.slice(1), () => discover(offset))); } } finally { if (run === generation) { busy = false; controls(); } } }
+async function agentDetail(agent, target, run) { if (run !== generation) return; return detail(() => view('agent', { agentUid: agent.uid }, target), ({ agent: full }, detailRun) => { if(full.icon)assetCache.set(full.uid,full.icon);else assetCache.delete(full.uid); iconChecks = 0; watchIcons(detailRun, async () => { const again = (await view('agent', { agentUid: full.uid }, target)).agent; return [{ uid: again.uid, icon: again.icon ?? null }]; }); const output = $('results'); append(output,back('Agents', () => discover(offset)), group('detail-heading row', icon(full.uid, true), group('grow', node('h2', full.name), caption(defaults(full))), talkButton(full, target)), facts([['Environment', environmentName()], ['Branch', full.repositoryBranch], ['Deployment', full.runtimeState === 'unknown' ? 'Status unknown' : full.runtimeState]]), markdown(full.description), button('New conversation…',()=>review('New conversation with '+full.name,'Start a fresh agent session. Existing replies and saved requests remain in this Codex chat.',generation,async()=>{conversationKeys.set(full.uid,crypto.randomUUID());draftRequest=null;talk(full,target);})), node('h3','Skills')); for (const skill of full.skills || []) { const section = group('detail-section', node('h3', skill.name), markdown(skill.description)); for (const example of skill.examples || []) { section.append(button(example, () => { if (detailRun !== generation) return; talk(full, target); $('message').value = example; $('message').focus(); }, 'example')); } append(output,section); } append(output,details('Technical details', facts([['Agent ID', full.uid], ['Response types', (full.responseKinds || []).join(', ')], ['Runtime release', full.runtimeReleaseUid]]))); }); }
+function review(title, description, run, action) { const box = group('review', node('h3', title), node('p', description), group('row')); const controls = box.children[2], cancel = button('Cancel', () => box.replaceChildren()); const confirm = button('Confirm', async () => { if (run !== generation) return; confirm.disabled = true; cancel.disabled = true; try { await action(); if (run === generation) $('confirmation').replaceChildren(); } catch (error) { if (run === generation) { box.append(node('pre', errorText(error))); cancel.disabled = false; } } }, 'primary'); controls.append(confirm, cancel); $('confirmation').replaceChildren(box); }
+async function connection(item, target, run, connect) { if (run !== generation) return; review((connect ? 'Connect ' : 'Disconnect ') + item.name, (connect ? 'Make this MCP available to this account in ' : 'Remove the saved connection from ') + environmentName() + '. This updates the shared devtools connection list.', run, async () => { const data = await call('mainsequence_connection', { ...target, releaseUid: item.uid, action: connect ? 'connect' : 'disconnect' }); activity.push({ title: (connect ? 'Connected ' : 'Disconnected ') + item.name, summary: data.summary }); await discover(offset); }); }
+function toolRow(item, target, run) { return group('item row', group('grow', button(item.name, () => item.saved ? toolDetail(item, target, run) : connection(item, target, run, true), 'name'), caption(item.saved ? (toolCache.has(target.contextId+item.uid) ? toolCache.get(target.contextId+item.uid).tools.length+' tools' : 'Connected') : item.repository || 'Available MCP')), button(item.saved ? 'Disconnect' : 'Connect', () => connection(item, target, run, !item.saved))); }
+async function toolDetail(item, target, run) { if (run !== generation) return; return detail(async()=>{try{const data=await call('mainsequence_tools',{...target,releaseUid:item.uid});toolCache.set(target.contextId+item.uid,data);return data;}catch(error){const cached=toolCache.get(target.contextId+item.uid);if(!cached)throw error;return {...cached,catalogError:error.message};}}, (data, detailRun) => { const output = $('results'); append(output,back('Tools', () => { addingTools = false; return discover(0); }), group('detail-heading row between', group('grow', node('h2', item.name), caption(`Connected · ${data.tools.length} tools`)), button('Reload tools', () => toolDetail(item, target, generation)), button('Disconnect', () => connection(item, target, generation, false)))); if(data.catalogError) append(output,caption('Showing the previous catalog. Reload failed: '+data.catalogError)); if (!data.tools.length) append(output,empty('No tools exposed', 'Reload after the MCP publishes its catalog.')); for (const tool of data.tools) { const row = group('item', node('h3', tool.name), markdown(tool.description)); const input = node('textarea'); input.setAttribute('aria-label', 'JSON arguments for ' + tool.name); input.value = '{}'; const result = node('div'); const advanced = details('Schema and execution', group('stack', node('pre', JSON.stringify(tool.inputSchema, null, 2)), caption('Arguments (JSON)'), input, button('Review call', () => { let args; try { args = JSON.parse(input.value); if (!args || typeof args !== 'object' || Array.isArray(args)) throw Error(); } catch { result.replaceChildren(caption('Enter a JSON object matching the schema.')); return; } review('Run ' + tool.name + '?', item.name + ' · ' + environmentName() + '\n' + JSON.stringify(args, null, 2), detailRun, async () => { const response = await call('mainsequence_call_tool', { ...target, releaseUid: item.uid, tool: tool.name, arguments: args }); activity.push({ title: tool.name, summary: 'Tool call completed' }); if (detailRun === generation) result.replaceChildren(node('pre', JSON.stringify(response.result, null, 2))); }); }), result)); row.append(advanced); append(output,row); } }); }
+function renderHome() { const a = snapshot?.account; const output = $('results'); if (!a?.authenticated || !$('environment').value) append(output,card('Next steps', node('h3', a?.authenticated ? 'Choose an environment' : 'Sign in to MainSequence'), caption(a?.authenticated ? 'Use the environment selector above to browse your projects, agents and tools.' : 'Use /ms login in Codex to restore the shared session.'))); append(output,card('This session', facts([['Account', a?.username], ['Environment', environmentName()], ['Backend', a?.backend]]), caption('Your MainSequence agent replies are saved in this native Codex conversation.'), group('row wrap', button('Talk to an agent', () => tab('agents')), button('Connected tools', () => tab('tools'))))); if(snapshot?.contextId && $('environment').value) {const session=card('Local workspace',caption('Open a folder to inspect its branch, SDK and repository status.'),button('Open in Code',()=>tab('code')),button('Releases',()=>tab('releases')),button('All deployments',()=>deployments(undefined,0,{label:'Home',open:()=>tab('home')})));append(output,session);} const recent = savedRequests.slice(-3).reverse(); append(output,card('Recent', ...(recent.length ? recent.map(r => group('item', node('h3', r.agentName), caption(stateLabel(r)))) : [caption('No agent messages in this chat yet.')]), button('See all activity', () => tab('activity')))); }
+function renderActivity() { const output = $('results'); append(output,group('row between', node('h2', 'Activity'), button('Refresh messages', async () => { await loadDeliveries(); if (catalog === 'activity') { $('results').replaceChildren(); renderActivity(); } }))); for (const request of [...savedRequests].reverse()) append(output,group('item', group('row between', node('h3', request.agentName), node('small', stateLabel(request))), caption(snapshot?.environments.find(e => e.uid === request.environmentUid)?.name || ''), request.receipt && node('p', request.receipt.message, 'receipt'), request.task && group('row wrap',button('Continue task',()=>continueTask(request)),button('Refresh task',async()=>{await call('mainsequence_agent_task',{action:'get',requestId:request.requestId});await loadDeliveries();discover();}),!request.task.terminal && button('Cancel task',()=>review('Cancel agent task','Request cancellation of this accepted task. Its saved request will not be sent again.',generation,async()=>{await call('mainsequence_agent_task',{action:'cancel',requestId:request.requestId});await loadDeliveries();discover();}))), request.reason && caption(request.reason), details('Message details', group('stack', node('p', request.message), caption('Request ' + request.requestId + ' · Dispatches ' + request.sendAttempts))), button(request.state === 'delivered' ? 'Show reply in Codex' : 'View recovery', () => { $('deliveries').open = true; $('deliveries').scrollIntoView?.({ block: 'nearest' }); }))); for(const op of [...operationCache].reverse()) append(output,operationRow(op)); for (const item of [...activity].reverse()) append(output,group('item', node('h3', item.title), caption(item.summary))); if (!savedRequests.length && !activity.length) append(output,empty('No activity yet', 'Agent messages and MCP connection changes appear here.')); }
+async function discover(nextOffset = 0, fresh = false) { const run = ++generation; offset = nextOffset; clearResults(); busy = false; $('list-toolbar').hidden = !['agents', 'projects', 'code'].includes(catalog) && !(catalog === 'tools' && addingTools); $('notice').textContent = ''; controls(); if (catalog === 'home') { renderHome(); return; } if (catalog === 'activity') { try { await operations(); } catch(e) { failure(e); } renderActivity(); return; } if (catalog === 'settings' && !$('environment').value) { await renderSettings(null, run); return; } if (!snapshot?.contextId || !$('environment').value) { $('notice').textContent = snapshot?.contextId ? 'Choose an environment to continue.' : 'Refresh or sign in to continue.'; return; } const target = selection(); busy = true; controls(); $('notice').textContent = 'Loading…'; try { if (catalog === 'settings') await renderSettings(target, run); else if (catalog === 'code') { await renderCode(target,run); } else if (catalog === 'releases') { await renderReleases(target, run); } else if (catalog === 'projects') { const page = await view('projects', { search: $('search').value, offset }, target); if (run !== generation) return; pageControls(page); if (!page.results.length) append($('results'),empty('No projects found', 'Try another search or environment.')); for (const project of page.results) append($('results'),group('item row', group('grow', button(project.name, () => projectDetail(project, target, run), 'name'), caption(project.description?.split('\n')[0])), caption((project.code_repository_branch_uids || []).length + ' branches'))); } else if (catalog === 'tools' && !addingTools) { const page = await view('connections', {}, target); if (run !== generation) return; append($('results'),group('row between', node('h2', 'Connected in ' + environmentName()), button('Add MCP', () => { addingTools = true; return discover(0); }))); if (!page.results.length) append($('results'),empty('No connected MCPs', 'Add an MCP to make its tools available in Codex.')); for (const item of page.results) append($('results'),toolRow(item, target, run)); } else { const page = await call('mainsequence_discover', { ...target, catalog, search: $('search').value, offset, ...(fresh ? {refresh:true} : {}) }); if (run !== generation) return; pageControls(page); if (catalog === 'tools') append($('results'),back('Tools', () => { addingTools = false; return discover(0); })); if (!page.results.length) append($('results'),empty(catalog === 'agents' ? 'No agents found' : 'No MCPs found', 'Try another search or environment.')); if(catalog==='agents') append($('results'),caption(page.semantic?page.results.length+' matching agents':page.count+' agents · showing '+(page.results.length?offset+1:0)+'–'+(offset+page.results.length))); const rows = group('stack'); rows.style.gap = '0'; append($('results'),rows); for (const item of page.results) rows.append(catalog === 'agents' ? agentRow(item, target, run) : toolRow(item, target, run)); if (catalog === 'agents') { iconChecks = 0; watchIcons(run, async () => (await call('mainsequence_discover', { ...target, catalog: 'agents', search: $('search').value, offset })).results.map(a => ({ uid: a.uid, icon: a.icon ?? null }))); } } if (run === generation) $('notice').textContent = ''; } catch (error) { if (run === generation) failure(error); } finally { if (run === generation) { busy = false; controls(); } } }
+function tab(next, discoverView=true) { catalog = next; addingTools = false; $('search').value = ''; $('search').placeholder = 'Search ' + ({ code: 'repositories', tools: 'MCPs' }[next] || next); $('search').setAttribute('aria-label', $('search').placeholder); for (const key of sections) { $(key + '-tab').setAttribute('aria-selected', String(key === next)); $(key + '-tab').setAttribute('tabindex', ['activity','settings'].includes(key) || key === next ? '0' : '-1'); } $('directory').setAttribute('aria-labelledby', next + '-tab'); return discoverView ? discover(0) : undefined; }
+$('refresh').onclick = () => snapshot?.contextId ? discover(offset, true) : refresh(); $('environment').onchange = () => { rememberEnvironment();clearComposer(); workspaceContext=null; assetCache.clear(); addingTools = false; $('search').value = ''; return discover(0); }; $('search-form').onsubmit = e => { e.preventDefault(); return discover(0); }; $('previous').onclick = () => discover(Math.max(0, offset - 20)); $('next').onclick = () => discover(offset + 20); $('switch-agent').onclick = () => tab('agents');
+for (const key of sections) { $(key + '-tab').onclick = () => tab(key); $(key + '-tab').onkeydown = e => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) { e.preventDefault(); const next = e.key === 'Home' ? sections[0] : e.key === 'End' ? sections.at(-1) : sections[(sections.indexOf(key) + (e.key === 'ArrowRight' ? 1 : sections.length - 1)) % sections.length]; $(next + '-tab').focus(); void tab(next); } }; }
+$('code-all').onclick=()=>{codeFilter='all';discover();};$('code-local').onclick=()=>{codeFilter='local';discover();};
+let workspaceContext = null, workspaceContextKey = null, operationCache = [], codeFilter = 'all';
+const conversationKeys = new Map();
+function field(label, value = '', placeholder = '') { const input = node('input'); input.value = value; input.placeholder = placeholder; input.setAttribute('aria-label', label); const wrap = node('label', label, 'field'); wrap.append(input); return {input,element:wrap}; }
+function selectField(label, options, value = '') { const input = node('select'); input.setAttribute('aria-label', label); for (const [v,l] of options) {const o=node('option',l);o.value=v;input.append(o);} input.value=value || options[0]?.[0] || ''; const element=node('label',label,'field'); element.append(input);return {input,element}; }
+function resultBlock(result) { return group('stack',caption(result.summary),result.effects && caption(result.effects.message),result.data && details('Details',node('pre',JSON.stringify(result.data,null,2)))); }
+async function readResult(action,input={},target=selection()) { const {result}=await call('mainsequence_workspace',{...target,action,input}); if(result.status !== 'success') throw new Error(result.summary); return result; }
+async function readWorkspace(action,input={},target=selection()) { return (await readResult(action,input,target)).data; }
+async function workspace() {const target=selection(),key=JSON.stringify(target);if(workspaceContext && workspaceContextKey===key)return workspaceContext;const data=await call('mainsequence_workspace',{...target,action:'local-context'});if(snapshot?.contextId===target.contextId && $('environment').value===target.environmentUid){workspaceContext=data;workspaceContextKey=key;}return data;}
+async function operations() { if(!snapshot?.contextId || !$('environment').value) return; const target=selection(),response=await call('mainsequence_operations',{...target,action:'list'});if(snapshot?.contextId!==target.contextId || $('environment').value!==target.environmentUid)return;operationCache=response.operations; const count=operationCache.filter(op=>op.status==='running').length; $('activity-tab').textContent=count?count+' running':'Activity'; }
+async function runOperation(action,input,output) { const target=selection(),run=generation; const {operation}=await call('mainsequence_action',{...target,action,input}); const id=operation.id; if(output) output.replaceChildren(operationRow(operation,target)); await operations();
+  const poll=async()=>{try{const data=await call('mainsequence_operations',{...target,action:'get',operationId:id});if(run===generation && output?.isConnected)output.replaceChildren(operationRow(data.operation,target));await operations();if(data.operation.status==='running'&&connected)setTimeout(poll,2000);else workspaceContext=null;}catch(error){if(run===generation)failure(error);}};setTimeout(poll,1000);return operation;
+}
+function operationRow(op,target=selection()) {return group('item',group('row between',node('h3',op.action),caption(op.status)),caption(op.context),node('p',op.progress),op.result && resultBlock(op.result),op.result?.status==='success' && op.result.data?.root && button('Show workspace in Codex',()=>rpc('ui/message',{role:'user',content:[{type:'text',text:'Show the prepared MainSequence workspace at '+JSON.stringify(op.result.data.root)+' in Codex. Setup has completed; do not run it again. Read its .mainsequence-project.json if present and explain which repository paths this chat can access.'}],_meta:{'openai/message':{target:'active',send:true}}}).catch(failure)),op.status==='running' && button('Cancel operation',async()=>{await call('mainsequence_operations',{...target,action:'cancel',operationId:op.id});await operations();if(catalog==='activity')discover();}));}
+function actionButton(label,action,input,output,options={}) {const b=button(label,()=>{const args=typeof input==='function'?input():input;review(label,options.description || 'Run '+label.toLowerCase()+' for '+(args.root || args.branch || args.projectUid || 'this selection')+'.',generation,()=>runOperation(action,args,output));},options.primary?'primary':'plain');if(options.reason){b.disabled=true;b.title=options.reason;}return b;}
+function disabled(label,reason){const b=button(label,()=>{});b.disabled=true;b.title=reason;return group('stack',b,caption(reason));}
+async function renderSettings(target,run) { const data=await call('mainsequence_settings',{action:'get'});if(run!==generation)return;const prefs=data.preferences,a=snapshot?.account||{},out=$('results');
+ const base=field('Code repositories folder',prefs.baseDir),backend=field('Backend URL',prefs.backend),center=field('Command Center URL (optional)',prefs.commandCenterUrl);const feedback=node('div'),scanfeedback=node('div');
+ const accountAction=async action=>{const data=await call('mainsequence_settings',{action,backend:backend.input.value});if(data.result?.status!=='success')throw new Error(data.result?.summary||'Account operation failed.');workspaceContext=null;await refresh();};
+ append(out,card('MainSequence account',node('p',a.authenticated?'Signed in as '+a.username:'Not signed in'),caption(a.checked?'Connection verified · shared machine session':'Connection needs checking'),group('row wrap',button('Check connection',refresh),!a.authenticated&&button('Sign in with browser',()=>accountAction('login').catch(failure),'primary')),a.authenticated&&details('Manage account',group('row wrap',button('Renew session',()=>accountAction('refresh-token').catch(failure)),button('Sign out',()=>review('Sign out of MainSequence','Remove this backend’s shared login. Other MainSequence clients use this same session.',generation,()=>accountAction('logout')))))),
+ card('Workspace',base.element,caption('Enter a folder path. Codex does not expose a native folder picker to plugin panels.'),backend.element,center.element,button('Save settings',async()=>{try{const saved=await call('mainsequence_settings',{action:'save',backend:backend.input.value,baseDir:base.input.value,commandCenterUrl:center.input.value});workspaceContext=null;feedback.replaceChildren(caption('Settings saved.'));if(saved.preferences.backend!==a.backend)await refresh();}catch(e){feedback.replaceChildren(caption(e.message));}},'primary'),feedback),
+ card('Advanced',details('Runtime & diagnostics',group('stack',facts([['Plugin',BUILD.version],['Devtools',snapshot?.build?.devtoolsVersion],['Node.js',data.runtime.nodeVersion],['Platform',data.runtime.platform],['Shared connection service',data.transport?.instanceId],['Connected chat processes',data.transport?.clients],['Upstream connections',data.transport?.connections]]),button('Run diagnostics',()=>discover()),details('Host capabilities',node('pre',JSON.stringify(data.runtime.capabilities,null,2))))),target&&details('Local discovery',group('stack',button('Scan local repositories',async()=>{workspaceContext=null;const data=await workspace();scanfeedback.replaceChildren(resultBlock(data.local));}),scanfeedback)))); }
+async function renderCode(target,run) { const data=await view('repositories',{},target),local=await workspace();if(run!==generation)return;$('code-all').className=codeFilter==='all'?'selected':'plain';$('code-local').className=codeFilter==='local'?'selected':'plain';const output=$('results'),locals=local.local?.data?.items||[],query=$('search').value.toLowerCase();
+ append(output,
+ !query&&codeFilter==='all'&&local.pluginWorkspace&&group('item row',group('grow',node('h3',local.pluginWorkspace.split('/').at(-1)),caption(local.pluginWorkspace)),button('Open',()=>localRepository({root:local.pluginWorkspace}))),local.local?.status!=='success'&&caption(local.local?.summary||''));
+ const seen=new Set();for(const repo of data.results){const found=locals.find(x=>x.repositoryUid===repo.uid);if(found)seen.add(found.path);if(!repo.code_repository_name.toLowerCase().includes(query)||(codeFilter==='local'&&!found))continue;append(output,group('item row',group('grow',button(repo.code_repository_name,()=>found?localRepository({root:found.path,repo}):repositoryDetail(repo),'name'),caption([repo.code_repository_type==='vite_react'?'Vite / React':repo.primary_language,(repo.branches||[]).length+((repo.branches||[]).length===1?' branch':' branches'),found?'Local':''].filter(Boolean).join(' · '))),button(found?'Open':'Set up',()=>found?localRepository({root:found.path,repo}):repositoryDetail(repo),found?'plain':'primary')));}
+ for(const item of locals)if(!seen.has(item.path)&&item.name.toLowerCase().includes(query))append(output,group('item row',group('grow',node('h3',item.name),caption(item.path)),button('Open',()=>localRepository({root:item.path})))); }
+async function repositoryDetail(repo) { return detail(workspace,ctx=>{const branch=selectField('Branch',(repo.branches||[]).map(b=>[b.repository_branch,b.repository_branch])),install=node('input');install.type='checkbox';install.setAttribute('aria-label','Install dependencies after setup');const output=node('div');const setup=button('Set up',()=>review('Set up '+repo.code_repository_name,branch.input.value+' → '+ctx.preferences.baseDir,generation,()=>runOperation('setup',{repositoryUid:repo.uid,branch:branch.input.value,baseDir:ctx.preferences.baseDir,install:install.checked},output)),'primary');setup.disabled=!repo.branches?.length;
+ append($('results'),back('Code',()=>discover()),node('h2',repo.code_repository_name),caption('Not on this computer'),card('Set up',branch.element,facts([['Destination',ctx.preferences.baseDir]]),group('row',install,caption('Install dependencies after setup')),setup,output));}); }
+async function localRepository({root,repo}) {const ctx=await workspace();if(folderBranch?.root!==root)folderBranch=null;return detail(async()=>({}),()=>{const output=$('results'),folder=field('Folder',root),kind=selectField('Repository type',[['','Detect automatically'],['python','Python'],['vite_react','Vite / React']]),status=node('div'),progress=node('div'),input=()=>({root:folder.input.value,...(kind.input.value?{projectType:kind.input.value}:{})});
+ const inspect=async action=>{try{const data=await readWorkspace(action,input());if(action==='resolve')rememberBranch(data,root);status.replaceChildren(facts([['Branch',data.project?.branch],['Type',data.project?.projectType],['SDK',data.installed],['Latest',data.latest]]),details('Details',node('pre',JSON.stringify(data,null,2))));}catch(e){status.replaceChildren(caption(e.message));}};
+ const actions=(items)=>group('row wrap',...items.map(([label,action])=>actionButton(label,action,input,progress)));
+ const image=field('Container image','mainsequence-project:latest'),platform=field('Docker platform','linux/amd64'),containerResult=node('div');
+ async function preview(action){try{const args={root:folder.input.value,image:image.input.value,...(action==='docker-preview'?{platform:platform.input.value}:{})},data=await readWorkspace(action,args);containerResult.replaceChildren(node('pre',JSON.stringify(data,null,2)),actionButton(action==='docker-preview'?'Build image':'Save container configuration',action==='docker-preview'?'docker-build':'devcontainer-write',{...args,...(data.expectedDigest?{expectedDigest:data.expectedDigest}:{})},progress,{description:JSON.stringify(data,null,2)}));}catch(e){containerResult.replaceChildren(caption(e.message));}}
+ append(output,back('Code',()=>discover()),node('h2',root.split('/').at(-1)),caption(root),card('Status',folder.element,kind.element,group('row wrap',button('Check status',()=>inspect('status')),button('Check SDK',()=>inspect('sdk-status')),button('Detect repository',()=>inspect('resolve'))),status),card('Deployments',group('row wrap',button('View releases',()=>folderReleases(input())),button('View deployments',()=>deployments(repo?.branches?.[0]?.uid)))),card('Dependencies',actions([['Sync dependencies','sync'],['Install dependencies','install'],['Update SDK','update-sdk']]),button('Preview SDK update',()=>readWorkspace('update-sdk',{...input(),dryRun:true}).then(data=>status.replaceChildren(node('pre',JSON.stringify(data,null,2)))).catch(failure))),card('Instructions and skills',actions([['Update instructions','update-agents'],['Install skills','install-skills']]),details('More',group('stack',button('Preview skill installation',()=>readWorkspace('install-skills',{...input(),dryRun:true}).then(data=>status.replaceChildren(node('pre',JSON.stringify(data,null,2)))).catch(failure)),actions([['Sync skills','skills-sync'],['Remove old credentials from .env','env-cleanup']])))),card('More',actionButton('Open folder','open-folder',input,progress),details('Terminal',caption('Stock Codex does not expose a signed-terminal environment API to plugin panels. Repository actions run through devtools; use Codex’s Terminal control for an interactive terminal.')),details('Containers',group('stack',image.element,platform.element,group('row wrap',button('Review Docker build',()=>preview('docker-preview')),button('Review container configuration',()=>preview('devcontainer-preview'))),containerResult,caption('Opening a session inside a container requires a host container API; neither plugin exposes that in this host.'))),button('Delete local copy…',async()=>{try{const args={root:folder.input.value,baseDir:ctx.preferences.baseDir,organization:ctx.organization},data=await readWorkspace('delete-local-preview',args);review('Delete local copy permanently',JSON.stringify(data,null,2),generation,()=>runOperation('delete-local',{...args,confirmation:data.confirmation},progress));}catch(e){failure(e);}})),progress);}); }
+async function projectDetail(project,target,run) {if(run!==generation)return;return detail(async()=>({...await view('project',{projectUid:project.uid},target),workspace:await workspace(),operations:await operations()}),data=>{const prepared=operationCache.find(op=>op.action==='organization-project-setup'&&op.context===project.uid&&op.status==='success')?.result?.data;const progress=node('div'),center=data.workspace.preferences.commandCenterUrl,link=(target,branchUid)=>runOperation('organization-project-link',{projectUid:project.uid,target,...(branchUid?{branchUid}:{}),commandCenterUrl:center},progress);const setup=actionButton(prepared?'Update local workspace':'Set up locally','organization-project-setup',{projectUid:project.uid,baseDir:data.workspace.preferences.baseDir},progress,{primary:true,description:'Prepare separate checkouts for '+data.branches.length+' assigned branches in '+data.workspace.preferences.baseDir+'. Existing changes are preserved.'});setup.disabled=!data.branches.length;
+ const centerButton=button('Open in Command Center',()=>link('project'));centerButton.disabled=!center;centerButton.title=center?'':'Set the Command Center URL in Settings.';
+ append($('results'),back('Projects',()=>discover()),node('h2',data.project.name),markdown(data.project.description),group('row wrap',setup,centerButton),prepared&&caption(prepared.root),prepared&&operationRow(operationCache.find(op=>op.result?.data===prepared),target),progress,node('h3','Repositories'),...data.branches.map(b=>group('item',button(b.code_repository_name,()=>link('repository',b.uid),'name'),group('row',button(b.repository_branch,()=>link('branch',b.uid)),caption(b.is_initialized?'Ready':'Initializing')))));}); }
+// Deployments and releases follow devtools' polling rules (docs/deployments.md). While the release deployment history is
+// shown it checks only the deployments in progress every 30 s and reads itself once more when one ends or starts; the
+// environment's deployment list checks while it shows one in progress; a deployment's details re-read it every 10 s. A check that comes due while the panel is hidden
+// waits until it is visible again, checks never overlap, and they pause after an hour.
+const RELEASE_CHECK_MS = 30000, RUN_CHECK_MS = 10000, WATCH_LIMIT_MS = 3600000, AGE_MS = 60000, RELEASE_PAGE = 25;
+const RELEASE_FILTERS = [['', 'All types'], ['fastapi', 'APIs'], ['harness_agent', 'Agents'], ['static_site', 'Static sites']];
+const SOURCES = { repository_event: 'Repository event', manual: 'Manual', create: 'Create', system_reconciliation: 'System reconciliation' };
+// The history opens on the last day; a longer window is read only when chosen.
+const WINDOWS = [[1, '1 day'], [7, '7 days'], [30, '30 days'], [90, '90 days']], ACTIVE_RUNS = ['queued', 'running'];
+const windowText = days => days === 1 ? 'the last day' : 'the last ' + days + ' days';
+let watch = null, ageTimer = null, drawAge = null, releaseKind = '', releaseMine = false, releaseDays = 1, folderBranch = null;
+const pageHidden = () => document.visibilityState === 'hidden';
+const humanize = code => { const text = String(code || '').replace(/_/g, ' ').trim(); return text && text[0].toUpperCase() + text.slice(1); };
+function span(ms) { if (typeof ms !== 'number' || !Number.isFinite(ms)) return '—'; const s = Math.round(ms / 1000), m = Math.floor(s / 60), h = Math.floor(m / 60); return s < 60 ? s + ' s' : m < 60 ? m + ' min' + (s % 60 ? ' ' + s % 60 + ' s' : '') : h + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : ''); }
+function ago(at) { const time = typeof at === 'number' ? at : Date.parse(at); if (!Number.isFinite(time)) return ''; const m = Math.floor((Date.now() - time) / 60000), h = Math.floor(m / 60), d = Math.floor(h / 24); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : h < 24 ? h + ' h ago' : d + (d === 1 ? ' day ago' : ' days ago'); }
+// Dates and times in the machine's zone, as `2026-11-19 14:32`; zoneName() says which zone that is.
+const two = n => String(n).padStart(2, '0');
+function stamp(at) { const time = typeof at === 'number' ? at : Date.parse(at); if (!Number.isFinite(time)) return ''; const d = new Date(time); return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes()); }
+const stampAgo = at => { const when = stamp(at); return when && when + ' (' + ago(at) + ')'; };
+function zoneName() { const offset = -new Date().getTimezoneOffset(), m = Math.abs(offset); return offset ? 'UTC' + (offset > 0 ? '+' : '-') + two(Math.floor(m / 60)) + ':' + two(m % 60) : 'UTC'; }
+const tone = state => state === 'succeeded' ? 'ok' : state === 'failed' ? 'bad' : state === 'blocked' ? 'warn' : ['pending', ...ACTIVE_RUNS].includes(state) ? 'live' : 'off';
+const badge = (text, cls = '') => node('span', text, 'badge' + (cls ? ' ' + cls : ''));
+const stateBadge = state => badge(humanize(state) || 'Unknown', 'tone-' + tone(state));
+const watchNote = () => node('p', '', 'caption watch-note');
+function stopWatch() { if (watch) clearTimeout(watch.timer); watch = null; }
+// The shown screen's one poller. check(w) resolves true to check again after `every`; a screen that reads itself again
+// starts a new watch with the same start, so the hour counts from when watching began; Refresh starts a new hour.
+function startWatch(screen, every, check, note, started = Date.now()) {
+  stopWatch();
+  const w = watch = { started, due: false, busy: false, timer: null, alive: () => watch === w && screen === generation && connected };
+  w.tick = async () => {
+    w.timer = null; w.due = false;
+    if (!w.alive()) return;
+    if (Date.now() - started >= WATCH_LIMIT_MS) { watch = null; note.textContent = 'Auto-refresh paused after an hour.'; return; }
+    if (pageHidden()) { w.due = true; return; }
+    let again = true; w.busy = true;
+    try { again = await check(w); }
+    catch (error) { if (['CONTEXT_CHANGED', 'AUTH_REJECTED', 'NOT_AUTHENTICATED'].includes(error.code)) { again = false; if (w.alive()) failure(error); } } // Other failures try again at the next check.
+    finally { w.busy = false; }
+    if (again && w.alive()) w.timer = setTimeout(w.tick, every); else if (watch === w) watch = null;
+  };
+  w.timer = setTimeout(w.tick, every);
+}
+// A watched screen reads itself again without the loading state, and replaces itself only while it is still shown.
+async function redraw(load, draw) { const shown = generation, data = await load(); if (shown !== generation) return; const screen = ++generation; clearResults(); $('list-toolbar').hidden = true; draw(data, screen); }
+// While the history is shown, check only the deployments queued or running: a shown one moves on in place, and the history is
+// read again once one ends or another starts, so a deployment that starts after the read appears by itself.
+function watchDeployments(screen, list, note, live, reread, started) {
+  const watched = list.results.filter(item => ACTIVE_RUNS.includes(item.state)).map(item => item.uid), known = new Set(list.results.map(item => item.uid));
+  const { kind, branch } = list.query;
+  note.textContent = 'Checks for new deployments every 30 s.';
+  startWatch(screen, RELEASE_CHECK_MS, async w => {
+    const data = await readWorkspace('deployment-active', branch ? { codeRepositoryBranchUid: branch } : {}, list.target);
+    if (!w.alive()) return false;
+    for (const item of data.results) live.get(item.uid)?.(item);
+    const still = new Set(data.results.map(item => item.uid)), from = Date.now() - list.days * 86400000;
+    if (!watched.some(uid => !still.has(uid)) && !data.results.some(item => !known.has(item.uid) && (!kind || item.kind === kind) && Date.parse(item.createdAt) >= from)) return true;
+    await reread(w);
+    return false;
+  }, note, started);
+}
+// "read N min ago" counts on screen without reading anything.
+function readAge(label, prefix, readAt, screen) {
+  clearTimeout(ageTimer);
+  const draw = drawAge = () => { if (screen === generation) label.textContent = prefix + ' · read ' + ago(readAt); };
+  const tick = () => { draw(); if (screen === generation && connected) ageTimer = setTimeout(tick, AGE_MS); };
+  draw(); ageTimer = setTimeout(tick, AGE_MS);
+}
+function chipGroup(label, options, selected, choose) {
+  const box = group('chips'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', label);
+  for (const [value, text] of options) { const chip = button(text, () => choose(value)); chip.setAttribute('aria-pressed', String(value === selected)); box.append(chip); }
+  return box;
+}
+// Release names repeat across repositories (several are named app), so the repository leads; an agent goes by its own name.
+const deploymentTitle = item => [item.repositoryName, item.agentName || item.releaseName].filter(Boolean).join(' · ') || 'Deployment';
+function stageDots(steps) {
+  const box = node('span', undefined, 'dots'); box.setAttribute('role', 'img');
+  box.setAttribute('aria-label', 'Stages: ' + steps.map(step => step.name + ' ' + humanize(step.state).toLowerCase()).join(', '));
+  for (const step of steps) { const dot = node('span', undefined, 'dot tone-' + tone(step.state)); dot.setAttribute('title', step.name + ': ' + humanize(step.state)); box.append(dot); }
+  return box;
+}
+function progressText(item) {
+  const steps = item.steps || [];
+  if (!steps.length) return '';
+  const at = item.state === 'succeeded' ? null : steps.find(step => ['running', 'failed', 'blocked', 'stopped'].includes(step.state));
+  return steps.filter(step => step.state === 'succeeded').length + ' of ' + steps.length + ' stages' + (at?.name ? ' · ' + at.name : '');
+}
+// Why it did not deploy: its error, else its outcome, as a blocked one often has only that.
+const reasonText = item => item.error || (['failed', 'blocked'].includes(item.state) ? humanize(item.outcome) : '');
+function deploymentRow(item, from) {
+  const steps = item.steps || [], title = deploymentTitle(item), at = item.startedAt || item.createdAt, active = ACTIVE_RUNS.includes(item.state);
+  const open = button(title, () => deploymentDetail({ uid: item.uid, kind: 'deployment_run', title }, from), 'name');
+  open.setAttribute('aria-label', title + ', ' + humanize(item.state).toLowerCase() + (at ? ', started ' + stamp(at) : ''));
+  const time = typeof item.durationMs === 'number' ? span(item.durationMs) + (active ? ' so far' : '') : '';
+  return group('item row', group('grow', group('row wrap', open, badge(item.kindLabel)), caption([item.branchName, item.commit || 'no commit', stampAgo(at)].filter(Boolean).join(' · ')),
+    group('row wrap', steps.length > 0 && stageDots(steps), caption([progressText(item), time, SOURCES[item.source] || humanize(item.source)].filter(Boolean).join(' · '))),
+    reasonText(item) && node('p', reasonText(item), 'caption tone-' + tone(item.state))), group('release-end', stateBadge(item.state)));
+}
+function releaseQuery() {
+  return { kind: releaseKind, days: releaseDays, branch: releaseMine && folderBranch?.environmentUid === $('environment').value ? folderBranch.uid : '' };
+}
+// `from` appends the next page to a shown history; a re-read asks for as many rows as were shown, 100 at a time.
+async function readHistory(target, query, wanted, from = null) {
+  const results = from ? [...from.results] : [], seen = new Set(results.map(item => item.uid)), end = (from ? from.loaded : 0) + wanted;
+  let loaded = from ? from.loaded : 0, data = null;
+  while (loaded < end) {
+    data = await readWorkspace('deployment-release-history', { days: query.days, limit: Math.min(100, end - loaded), offset: loaded, ...(query.kind ? { releaseKind: query.kind } : {}), ...(query.branch ? { codeRepositoryBranchUid: query.branch } : {}) }, target);
+    for (const item of data.results) if (!seen.has(item.uid)) { seen.add(item.uid); results.push(item); }
+    loaded += data.results.length;
+    if (!data.results.length || loaded >= data.count) break;
+  }
+  return { target, query, results, loaded, count: data.count, days: data.days || query.days, readAt: from ? from.readAt : Date.now() };
+}
+async function renderReleases(target, run) { const list = await readHistory(target, releaseQuery(), RELEASE_PAGE); if (run === generation) drawReleases(list, run); }
+function drawReleases(list, screen, started) {
+  const out = $('results'), age = caption(''), note = watchNote(), live = new Map(), environment = environmentName(), here = { label: 'Releases', releases: true, open: () => discover(0) };
+  const known = folderBranch?.environmentUid === list.target.environmentUid ? folderBranch : null;
+  const chips = chipGroup('Release type', RELEASE_FILTERS, list.query.kind, kind => { releaseKind = kind; return discover(0); });
+  if (known) { const mine = button('This repository', () => { releaseMine = !list.query.branch; return discover(0); }); mine.setAttribute('aria-pressed', String(Boolean(list.query.branch))); mine.setAttribute('title', known.label); chips.append(mine); }
+  append(out, group('row between', group('grow', node('h2', 'Deployment history'), age), button('Refresh', () => discover(0))), chips,
+    chipGroup('History window', WINDOWS, list.days, days => { releaseDays = days; return discover(0); }));
+  readAge(age, environment + ' · ' + list.count + (list.count === 1 ? ' deployment' : ' deployments') + ' in ' + windowText(list.days), list.readAt, screen);
+  const items = group('stack');
+  items.style.gap = '0';
+  for (const item of list.results) {
+    let row = deploymentRow(item, here);
+    items.append(row);
+    if (ACTIVE_RUNS.includes(item.state)) live.set(item.uid, next => { const fresh = deploymentRow(next, here); row.replaceWith(fresh); row = fresh; });
+  }
+  if (!list.results.length) append(out, empty('No deployments in ' + windowText(list.days), (list.query.kind || list.query.branch ? 'Nothing matching these filters was deployed.' : 'No resource release was deployed in ' + environment + '.') + (list.days < 90 ? ' Choose a longer window for older deployments.' : '')));
+  append(out, items, list.results.length > 0 && caption('Newest first. Times in ' + zoneName() + '.'));
+  if (list.loaded < list.count) {
+    const more = button('Load more', async () => {
+      more.disabled = true;
+      try { const next = await readHistory(list.target, list.query, RELEASE_PAGE, list); if (screen === generation) { const again = ++generation; clearResults(); drawReleases(next, again); } }
+      finally { more.disabled = false; }
+    });
+    append(out, group('pager', node('small', list.results.length + ' of ' + list.count + ' deployments'), more));
+  }
+  append(out, note);
+  // Something started or ended: the re-read history watches for a new hour.
+  watchDeployments(screen, list, note, live,
+    () => redraw(() => readHistory(list.target, list.query, Math.max(RELEASE_PAGE, list.loaded)), (next, again) => drawReleases(next, again)), started);
+}
+// The Releases list offers "This repository" once the panel has resolved a local folder to its repository branch.
+function rememberBranch(data, root) { const branch = data?.resolution?.code_repository_branch; folderBranch = branch?.uid ? { uid: branch.uid, root, label: [branch.code_repository_name, branch.repository_branch].filter(Boolean).join(' · '), environmentUid: $('environment').value } : null; }
+async function folderReleases(input) { try { rememberBranch(await readWorkspace('resolve', input), input.root); } catch { folderBranch = null; } releaseMine = Boolean(folderBranch); return tab('releases'); }
+const codeBack = () => ({ label: 'Code', open: () => tab('code') });
+async function deployments(branchUid,offset=0,from=codeBack()) {return detail(()=>readWorkspace('deployment-history',{limit:25,offset,...(branchUid?{codeRepositoryBranchUid:branchUid}:{})}),data=>{const out=$('results'),here={label:'Deployments',open:()=>deployments(branchUid,offset,from)};append(out,back(from.label,from.open),group('row between',node('h2','Deployments'),button('Refresh',here.open)),caption(environmentName()));for(const run of data.results)append(out,group('item row',group('grow',button(run.targetLabel||run.workflowPath||run.repositoryName||run.uid,()=>deploymentDetail(run,here),'name'),caption([run.branchName,run.commit,run.state,stamp(run.createdAt)].filter(Boolean).join(' · '))),button('Details',()=>deploymentDetail(run,here))));if(!data.results.length)append(out,empty('No deployments','No deployment history in this environment.'));append(out,group('row between',offset>0&&button('Previous',()=>deployments(branchUid,Math.max(0,offset-25),from)),offset+data.results.length<data.count&&button('Next',()=>deployments(branchUid,offset+25,from))));}); }
+// A run's details re-read only that run, every 10 s while it is pending, queued or running.
+async function deploymentDetail(run,from={label:'Deployments',open:()=>deployments()},started) {return (started?redraw:detail)(()=>readWorkspace('deployment-run',{runUid:run.uid,kind:run.kind}),(data,screen)=>{const out=$('results'),open=next=>deploymentDetail(next,from);append(out,back(from.label,from.open));if(data.hidden){append(out,caption("You can't see this deployment."));return;}const r=data.run,note=watchNote(),title=from.releases&&(run.title||(r.releaseName||r.agentName)&&deploymentTitle(r))||r.targetLabel||r.workflowPath||'Deployment';append(out,group('row between',node('h2',title),button('Refresh',()=>open(run))),facts([['State',r.state],['Branch',r.branchName],['Commit',r.commit],['Started',stamp(r.startedAt)&&stamp(r.startedAt)+' '+zoneName()],['Finished',stamp(r.finishedAt)&&stamp(r.finishedAt)+' '+zoneName()],['Duration',r.durationMs==null?'':Math.round(r.durationMs/1000)+' s']]),r.error&&caption(r.error),note);for(const step of r.steps||[])append(out,group('item',node('h3',step.name||step.key),caption([step.state,step.reason,step.durationMs==null?'':Math.round(step.durationMs/1000)+' s'].filter(Boolean).join(' · ')),step.error&&caption(step.error),step.uid&&button('View stage logs',()=>deploymentLogs(run,step.uid,undefined,from)),step.deploymentRunUid&&button('Open deployment',()=>open({uid:step.deploymentRunUid,kind:'deployment_run'}))));for(const owned of r.deploymentRuns||[])append(out,button(owned.targetLabel||owned.uid,()=>open({uid:owned.uid,kind:'deployment_run'})));if(r.workflowRun&&!from.releases)append(out,button('Open workflow',()=>open(r.workflowRun)));if(r.kind==='deployment_run')append(out,button('View logs',()=>deploymentLogs(run,undefined,undefined,from)));if(['pending',...ACTIVE_RUNS].includes(r.state)){note.textContent=from.releases?'Auto-refresh every 10 s while it deploys.':'Auto-refresh every 10 s while it runs.';startWatch(screen,RUN_CHECK_MS,async w=>{await deploymentDetail(run,from,w.started);return false;},note,started);}}); }
+async function deploymentLogs(run,stepUid,cursor,from) {return detail(()=>readWorkspace('deployment-logs',{runUid:run.uid,...(stepUid?{stepUid}:{}),...(cursor?{cursor}:{}),limit:200}),data=>{const out=$('results');append(out,back('Deployment',()=>deploymentDetail(run,from)),node('h2','Logs'));if(data.hidden){append(out,caption("You can't see this deployment."));return;}const search=field('Filter logs',''),log=node('pre');const draw=()=>log.textContent=data.entries.filter(e=>JSON.stringify(e).toLowerCase().includes(search.input.value.toLowerCase())).map(e=>[e.timestamp,e.level,e.text].filter(Boolean).join(' ')).join('\n')||'No matching log entries.';search.input.oninput=draw;draw();append(out,search.element,log,group('row wrap',button('Refresh',()=>deploymentLogs(run,stepUid,cursor,from)),data.nextCursor&&button('Next logs',()=>deploymentLogs(run,stepUid,data.nextCursor,from))),caption(data.complete?'Log stream complete':'More logs may arrive.'));}); }
+
+function nativeRequestText(request) {
+  const action = request.state === 'delivered' ? 'Show the saved reply' : ['preparing', 'sending'].includes(request.state) ? 'Wait for the reply' : 'Deliver the saved message';
+  return action + ' for my MainSequence conversation with ' + JSON.stringify(request.agentName) + '.\nSaved request: ' + request.requestId + '.\nUse this saved request; do not create or resend a message. Keep the agent’s reply in this Codex chat.';
+}
+
+async function submitRequest(request, send) {
+  await call('mainsequence_submission', { requestId: request.requestId, outcome: 'attempted' });
+  try {
+    const output = await rpc('ui/message', { role: 'user', content: [{ type: 'text', text: nativeRequestText(request) }], _meta: { 'openai/message': { target: 'active', send } } });
+    if (output?.isError) throw new Error('Codex could not accept this message.');
+    await call('mainsequence_submission', { requestId: request.requestId, outcome: 'acknowledged' });
+    $('delivery-notice').textContent = send ? 'Queued in Codex. This is not yet a delivery receipt. Recover this saved request if interrupted.' : 'Drafted in Codex. Submit the native draft to deliver this saved request.';
+  } catch (error) {
+    await call('mainsequence_submission', { requestId: request.requestId, outcome: 'unknown' }).catch(() => { });
+    $('delivery-notice').textContent = 'Codex’s acknowledgement is unknown. Your request is saved. Use Messages and recovery; do not send it again.';
+  }
+}
+async function sendMessage(send) {
+  if (messageBusy || !recipient || !$('message').value.trim()) return;
+  const selected = { ...recipient }, message = $('message').value, run = generation;
+  messageBusy = true; controls(); $('delivery-notice').textContent = 'Saving your message…';
+  if (!draftRequest || draftRequest.message !== message || draftRequest.agentUid !== selected.agentUid || draftRequest.environmentUid !== selected.environmentUid || draftRequest.responseKind !== selected.responseKind || draftRequest.taskRequestId !== selected.taskRequestId) draftRequest = { ...selected, message, requestId: crypto.randomUUID() };
+  const draft = { ...draftRequest }; delete draft.name;
+  try {
+    const { request } = await call('mainsequence_stage_message', draft);
+    if (run !== generation || recipient?.agentUid !== selected.agentUid) { $('delivery-notice').textContent = 'The selection changed. Your message is saved but was not submitted. Review it in Messages and recovery.'; return; }
+    draftRequest.requestId = request.requestId;
+    if (['failed', 'uncertain', 'expired', 'cancelled'].includes(request.state)) { $('delivery-notice').textContent = request.reason || request.state; return; }
+    await submitRequest(request, send);
+  } catch (error) { $('delivery-notice').textContent = error.message; }
+  finally { messageBusy = false; controls(); await loadDeliveries(); }
+}
+async function loadDeliveries() {
+  if (!snapshot?.messagingAvailable) return;
+  const run = ++deliveryGeneration;
+  try {
+    const { requests } = await call('mainsequence_agent_status', { action: 'list' });
+    if (run !== deliveryGeneration) return;
+    savedRequests = requests; $('deliveries').hidden = requests.length === 0; $('delivery-results').replaceChildren();
+    for (const request of [...requests].reverse()) {
+      const card = node('article', undefined, 'item');
+      const deliveryState = request.task ? stateLabel(request) : { pending: 'Waiting for Codex', preparing: 'Preparing agent', sending: 'Waiting for agent reply', delivered: 'Reply saved', failed: 'Could not send', uncertain: 'Delivery unknown — resend blocked', cancelled: 'Cancelled', expired: 'Expired' }[request.state] || request.state;
+      const environment = snapshot.environments.find(e => e.uid === request.environmentUid)?.name || request.environmentUid;
+      card.append(node('h3', request.agentName), node('p', [environment, deliveryState, request.createdAt ? new Date(request.createdAt).toLocaleString() : ''].filter(Boolean).join(' · '), 'caption'), details('Message', node('p', request.message)));
+      if (request.reason) card.append(node('p', request.reason, 'muted'));
+      if (request.receipt) card.append(node('p', request.agentName + ': ' + request.receipt.message, 'receipt'));
+      const deliveryDetails = node('details'); deliveryDetails.append(node('summary', 'Delivery details'), node('small', 'Request ' + request.requestId + ' · Agent dispatches: ' + request.sendAttempts)); card.append(deliveryDetails);
+      if (['pending', 'preparing', 'sending', 'delivered'].includes(request.state) || (request.state === 'failed' && request.sendAttempts === 0)) {
+        const recover = node('button', request.state === 'delivered' ? 'Show reply in Codex' : 'Recover in Codex');
+        recover.onclick = async () => {
+          if (messageBusy) return; messageBusy = true; recover.disabled = true; controls();
+          try { await submitRequest(request, true); } catch (error) { $('delivery-notice').textContent = error.message; }
+          finally { messageBusy = false; controls(); await loadDeliveries(); }
+        }; card.append(recover);
+      }
+      if (request.state === 'pending') {
+        const cancel = node('button', 'Cancel unsent message');
+        cancel.onclick = async () => { cancel.disabled = true; try { await call('mainsequence_agent_request', { action: 'cancel', requestId: request.requestId }); await loadDeliveries(); } catch (error) { $('delivery-notice').textContent = error.message; cancel.disabled = false; } }; card.append(cancel);
+      }
+      $('delivery-results').append(card);
+    }
+    if (!requests.length) $('delivery-results').append(node('p', 'No saved messages in this chat.', 'muted'));
+  } catch (error) { if (run === deliveryGeneration) $('delivery-notice').textContent = error.message; }
+}
+$('response-kind').onchange=()=>{if(!messageBusy && recipient && !recipient.taskRequestId && recipientKinds.includes($('response-kind').value)){recipient.responseKind=$('response-kind').value;draftRequest=null;}};
+$('send-message').onclick = () => sendMessage(true); $('draft-message').onclick = () => sendMessage(false);
+$('close-composer').onclick = () => { clearComposer(); controls(); };
+$('refresh-deliveries').onclick = loadDeliveries;
+
+function teardown() { ++deliveryGeneration; ++generation; connected = false; clearTimeout(iconWatch); clearTimeout(loginTimer); stopWatch(); clearTimeout(ageTimer); for (const p of pending.values()) { clearTimeout(p.timeout); p.reject(new Error('The panel closed.')); } pending.clear(); controls(); }
+addEventListener('message', event => {
+  if (event.source !== parent || event.data?.jsonrpc !== '2.0') return;
+  const message = event.data, p = pending.get(message.id);
+  if (p) { pending.delete(message.id); clearTimeout(p.timeout); message.error ? p.reject(new Error(message.error.message)) : p.resolve(message.result); return; }
+  if (message.method === 'ui/notifications/host-context-changed') styles(message.params);
+  if (message.method === 'ui/resource-teardown') { teardown(); parent.postMessage({ jsonrpc: '2.0', id: message.id, result: {} }, '*'); }
+});
+addEventListener('pagehide', teardown);
+document.addEventListener?.('visibilitychange', () => { if (pageHidden()) return; if (watch?.due && !watch.busy) void watch.tick(); drawAge?.(); });
+controls(); renderPlugin();
+if (window.parent === window) { $('account').textContent = 'Open MainSequence in Codex'; $('notice').textContent = 'This panel uses the Codex MCP App connection to read your existing devtools session.'; }
+else try {
+  const initialized = await rpc('ui/initialize', { appInfo: { name: 'mainsequence', version: BUILD?.version || 'preview' }, appCapabilities: {}, protocolVersion: '2026-01-26' });
+  parent.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} }, '*');
+  styles(initialized.hostContext); connected = true; void checkPlugin(); await refresh();
+} catch (error) { failure(error); controls(); }
+</script></body></html>
