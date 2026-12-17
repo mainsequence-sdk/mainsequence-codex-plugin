@@ -3,7 +3,8 @@
 MainSequence for Codex puts your MainSequence account inside Codex: sign in once, set up
 and maintain your repositories and projects, message platform agents from chat, connect
 project MCPs and call their tools, and follow deployments. It is the Codex plugin
-`mainsequence@mainsequence`, published as the npm package `@dev-mainsequence/codex-plugin`.
+`mainsequence@mainsequence`, published as a release commit of this repository and as the npm
+package `@dev-mainsequence/codex-plugin`.
 
 It is built on the shared [MainSequence developer tooling](https://github.com/mainsequence-sdk/mainsequence-devtools),
 which also powers the [VS Code extension](https://github.com/mainsequence-sdk/ms-vscode-extension)
@@ -13,8 +14,8 @@ All three share one saved session on your machine with the `mainsequence` and
 
 ## Install
 
-You need the Codex desktop app or the Codex CLI and a MainSequence account. You don't need
-to install Node.js. Each release comes with a MainSequence program for macOS (Apple silicon
+You need the Codex desktop app or the Codex CLI, Git and a MainSequence account. You don't
+need to install Node.js or npm. Each release comes with a MainSequence program for macOS (Apple silicon
 and Intel), Linux (x64 and arm64) and Windows (x64 and arm64): the plugin's server, hook and runner with Node.js in
 one executable. A machine without Node.js 22 or newer downloads its program once per
 version (about 30 MB, checked against the SHA-256 pinned in the plugin); a machine with
@@ -48,9 +49,10 @@ codex plugin marketplace add mainsequence-sdk/mainsequence-codex-plugin
 codex plugin add mainsequence@mainsequence
 ```
 
-Codex installs the published npm package without running lifecycle scripts. The archive
-contains the compiled plugin and the exact MainSequence developer tooling it was built
-with, so nothing else is downloaded or built.
+Codex clones the plugin's release commit from this repository with Git; the commit contains
+the compiled plugin and the exact MainSequence developer tooling it was built with, so the
+machine needs neither Node.js nor npm to install it. CI checks the pinned commit out from
+GitHub and runs it.
 
 The panel header always shows the plugin's version and whether a newer one is published.
 **Update to …** asks first, then runs Codex's own plugin commands; start a new chat to use
