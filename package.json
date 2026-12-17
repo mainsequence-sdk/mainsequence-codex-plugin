@@ -1,6 +1,6 @@
 {
   "name": "@dev-mainsequence/codex-plugin",
-  "version": "0.7.21",
+  "version": "0.7.22",
   "description": "MainSequence for Codex: durable agent messaging in native chat, Agents and Tools discovery, developer commands and conversational MCPs",
   "license": "MIT",
   "engines": {
@@ -41,12 +41,11 @@
     "check:docs": "node scripts/check-docs.cjs"
   },
   "dependencies": {
-    "@dev-mainsequence/devtools": "0.3.25"
+    "@dev-mainsequence/devtools": "0.3.26"
   },
   "devDependencies": {
     "@types/node": "18.19.130",
     "esbuild": "0.28.2",
-    "postject": "1.0.0-alpha.6",
     "typescript": "5.9.3"
   },
   "publishConfig": {
