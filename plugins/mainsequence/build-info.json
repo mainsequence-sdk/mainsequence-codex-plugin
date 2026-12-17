@@ -1,0 +1,10 @@
+{
+  "version": "0.7.26",
+  "node": ">=22",
+  "host": "codex",
+  "devtools": {
+    "name": "@dev-mainsequence/devtools",
+    "version": "0.3.28",
+    "integrity": "sha512-Vlvk8+9X3gfLuKmzm5szclhIk1u582EEWXKpGrgqk6LYPgJw6zCkKswGdYS7r66Q8JYm3YjZ1BT2mF8/bBf6Xg=="
+  }
+}
