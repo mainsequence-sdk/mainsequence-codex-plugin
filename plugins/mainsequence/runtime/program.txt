@@ -1,0 +1,14 @@
+# MainSequence program for this plugin version, read by runtime/mainsequence-run.sh and .ps1.
+name mainsequence-codex
+version 0.7.31
+url https://github.com/mainsequence-sdk/mainsequence-codex-plugin/releases/download/v0.7.31
+sha256 darwin-arm64.tar.xz 3589ddc272996bca33b96b8233d705b5539e9a9c53a096b200dd625ad427fc34
+sha256 darwin-arm64.tar.gz d27d6c800f4ddfa908958c9432a64357254fab01b946e804e49fa71df3248193
+sha256 darwin-x64.tar.xz bb8236670bc4c1bb69869a7cb1d3a9d7c3e68005d0e231541d41135297cdd935
+sha256 darwin-x64.tar.gz fb64df3cf4e991aaf117433229dfc83762345da3fecbdc4d5a68f103e84a8677
+sha256 linux-x64.tar.xz 971fb62d645961abc6aa91618de1749fe597f7795195b1c30c8dda99a3188f36
+sha256 linux-x64.tar.gz 7935f367236d12eb9bac2e7c75df36373bd2fc08d2419afcf9afa46660134fd3
+sha256 linux-arm64.tar.xz 0c4be5a538dd8cd9bbc5f0be7ce0357e70d1730881e49ee6c9afe2b742fcc278
+sha256 linux-arm64.tar.gz 27e090331b4521515e21b6c7e1f2d3fb8e25af89cffcf1484815f299eeee82f0
+sha256 win32-x64.zip 4e948a044d50608a240f4588b511dfbdf937a5c9c0f30eca69db499263a3604e
+sha256 win32-arm64.zip 861e6248461fc3e96884daeff7e30f483a52a0278daa3c5f7a6e7ae16f248296

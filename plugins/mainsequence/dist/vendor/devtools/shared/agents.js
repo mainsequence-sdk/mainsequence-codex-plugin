@@ -1,0 +1,248 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.AgentClient = void 0;
+exports.isAgentAction = isAgentAction;
+const node_crypto_1 = require("node:crypto");
+const models_1 = require("./models.js");
+const session_1 = require("./session.js");
+const mcpTransport_1 = require("./mcpTransport.js");
+const agentReadiness_1 = require("./agentReadiness.js");
+const agentIcon_1 = require("./agentIcon.js");
+function isAgentAction(action) {
+    return ['agents-list', 'agent-get', 'agent-session', 'agent-readiness', 'agent-send', 'agent-task-get', 'agent-task-wait', 'agent-task-cancel'].includes(action);
+}
+function uuid(value) {
+    if (typeof value !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)) {
+        throw new models_1.ToolingError('INVALID_REQUEST', 'Choose an agent and organization environment from the directory.');
+    }
+    return value.toLowerCase();
+}
+function text(value, limit = 16000) { return typeof value === 'string' ? value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, limit) : ''; }
+function agent(row, environmentUid, includeIcons = false) {
+    if (!row || uuid(row.organization_environment_uid) !== environmentUid)
+        throw new models_1.ToolingError('INVALID_REQUEST', 'This agent belongs to a different environment. Refresh the directory.');
+    if (!text(row.name).trim())
+        throw new models_1.ToolingError('API_ERROR', 'The agent directory returned an unnamed agent.');
+    return { uid: uuid(row.uid), name: text(row.name, 300), description: text(row.description), environmentUid,
+        ...(includeIcons ? { icon: (0, agentIcon_1.inlineAgentAsset)(row.command_center_icon) } : {}),
+        environmentName: text(row.organization_environment_name, 300), repositoryBranch: text(row.repository_branch, 300),
+        runtimeReleaseUid: row.runtime_release_uid ? uuid(row.runtime_release_uid) : null,
+        runtimeState: text(row.runtime_update?.state, 50) || 'unknown',
+        defaults: { provider: text(row.llm_provider, 64).trim(), model: text(row.llm_model, 128).trim(), thinking: text(row.llm_thinking, 1000).trim() },
+        responseKinds: Array.isArray(row.a2a_profile?.supported_response_kinds) ? row.a2a_profile.supported_response_kinds.filter((value) => value === 'message' || value === 'task') : [],
+        skills: (Array.isArray(row.agent_card?.skills) ? row.agent_card.skills : []).slice(0, 50).map((skill) => ({ name: text(skill.name, 300), description: text(skill.description), examples: (Array.isArray(skill.examples) ? skill.examples : []).slice(0, 10).map((value) => text(value, 2000)) })) };
+}
+/** Host-independent platform Agent client. Never connects to a card's URL or exposes runtime credentials. */
+class AgentClient {
+    session;
+    options;
+    constructor(session, options = {}) {
+        this.session = session;
+        this.options = options;
+    }
+    async dispatch(input, selectedBackend) {
+        let sent = false;
+        let readinessDeadline;
+        try {
+            const backend = (0, session_1.requireBackend)(selectedBackend), environmentUid = uuid(input.environmentUid);
+            this.options.signal?.throwIfAborted();
+            if (!isAgentAction(input.action))
+                throw new models_1.ToolingError('INVALID_REQUEST', 'Unknown agent action.');
+            if ('includeIcons' in input && input.includeIcons !== undefined && typeof input.includeIcons !== 'boolean')
+                throw new models_1.ToolingError('INVALID_REQUEST', 'includeIcons must be a boolean.');
+            const identity = await this.session.status(backend, true);
+            if (!identity.authenticated || !identity.username)
+                throw new models_1.ToolingError('NOT_AUTHENTICATED', 'Sign in to MainSequence to use agents.');
+            if (input.expectedAccount !== undefined && input.expectedAccount !== identity.username)
+                throw new models_1.ToolingError('AUTH_REJECTED', 'The MainSequence account changed. Refresh agents and start a new conversation.');
+            if (['agent-session', 'agent-readiness', 'agent-send', 'agent-task-get', 'agent-task-wait', 'agent-task-cancel'].includes(input.action) && !input.expectedAccount) {
+                throw new models_1.ToolingError('INVALID_REQUEST', 'Agent conversations must be bound to the account returned by discovery.');
+            }
+            // The built-in session binds every request/retry to the selected account. Legacy
+            // custom agent transports retain their existing account-check contract.
+            const session = input.expectedAccount !== undefined && this.session.withAccount
+                ? await this.session.withAccount(backend, input.expectedAccount) : this.session;
+            const timeouts = new Map();
+            const client = new mcpTransport_1.McpTransport(message => {
+                const remaining = readinessDeadline === undefined ? undefined : Math.ceil(readinessDeadline - performance.now());
+                if (remaining !== undefined && remaining <= 0)
+                    throw new models_1.ToolingError('PROCESS_TIMEOUT', 'The agent did not become ready in time. No message was sent. Try again.');
+                return session.request(backend, 'POST', '/mcp', message, message.method !== 'tools/call' || !['a2a.send_message', 'a2a.cancel_task'].includes(message.params?.name), remaining !== undefined ? { timeoutMs: Math.min(30000, remaining) }
+                    : message.method === 'tools/call' && timeouts.has(message.params?.name) ? { timeoutMs: timeouts.get(message.params.name) } : undefined);
+            });
+            await client.initialize();
+            const tools = await client.tools();
+            const catalog = new Set(tools.map(tool => tool.name));
+            for (const tool of tools) {
+                const seconds = tool._meta?.['mainsequence.ai/timeout-seconds/v1'];
+                if (typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0 && seconds <= 295) {
+                    timeouts.set(tool.name, Math.ceil(seconds * 1000) + 5000);
+                }
+            }
+            // Older catalogs omit deadlines. Cover the existing 140-second gateway budget.
+            if (!timeouts.has('a2a.send_message'))
+                timeouts.set('a2a.send_message', 145000);
+            const call = async (name, args, mutation = false) => {
+                if (!catalog.has(name))
+                    throw new models_1.ToolingError('UNSUPPORTED_ACTION', `The connected platform does not offer ${name}.`);
+                this.options.signal?.throwIfAborted();
+                if (mutation)
+                    sent = true;
+                const output = await client.request('tools/call', { name, arguments: args });
+                if (output?.isError) {
+                    const problem = (0, mcpTransport_1.toolProblem)(output);
+                    throw new models_1.ToolingError('API_ERROR', (problem.text ? problem.text + ' ' : '') + `${name} could not complete${problem.code ? ` (${problem.code})` : ''}.`
+                        + (problem.text ? '' : ' Check agent availability and access.') + ' The call was not replayed.');
+                }
+                if (!output?.structuredContent || typeof output.structuredContent !== 'object')
+                    throw new models_1.ToolingError('API_ERROR', 'The platform returned an invalid agent result.');
+                return output.structuredContent;
+            };
+            let data;
+            if (input.action === 'agents-list') {
+                const limit = input.limit ?? 25, offset = input.offset ?? 0;
+                if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0
+                    || (input.search !== undefined && (typeof input.search !== 'string' || input.search.length > 2000)))
+                    throw new models_1.ToolingError('INVALID_REQUEST', 'Search requires text, a limit of 1–100, and a nonnegative offset.');
+                const search = input.search?.trim();
+                const icons = input.includeIcons ? { include_icons: true } : {};
+                const page = search ? await call('agent.search', { organization_environment_uid: environmentUid, q: search, limit, ...icons })
+                    : await call('agent.list', { organization_environment_uid: environmentUid, limit, offset, ...icons });
+                if (!Array.isArray(page.results) || (!search && (!Number.isInteger(page.count) || page.count < 0)))
+                    throw new models_1.ToolingError('API_ERROR', 'The platform returned invalid agent pagination.');
+                data = { account: identity.username, results: page.results.map((row) => agent(row, environmentUid, input.includeIcons)), count: search ? page.results.length : page.count, offset: search ? 0 : offset, semantic: !!search };
+            }
+            else {
+                const agentUid = uuid(input.agentUid);
+                const includeIcons = input.action === 'agent-get' && input.includeIcons === true;
+                const selected = agent(await call('agent.get', { agent_uid: agentUid, ...(includeIcons ? { include_icons: true } : {}) }), environmentUid, includeIcons);
+                if (selected.uid !== agentUid)
+                    throw new models_1.ToolingError('API_ERROR', 'The platform returned another agent.');
+                const task = async (taskUid) => {
+                    const result = await call('a2a.get_task', { task_uid: uuid(taskUid) });
+                    if (uuid(result.agent_uid) !== agentUid || uuid(result.task_uid) !== uuid(taskUid))
+                        throw new models_1.ToolingError('INVALID_REQUEST', 'This task belongs to another agent.');
+                    return result;
+                };
+                const resolveSession = async (target) => {
+                    const resolved = await call('agent.get_or_create_session', { agent_uid: agentUid, ...target });
+                    if (uuid(resolved.agent_uid) !== agentUid || uuid(resolved.organization_environment_uid) !== environmentUid
+                        || (target.session_uid && uuid(resolved.uid) !== uuid(target.session_uid))
+                        || (target.handle_unique_id && resolved.bound_handle?.handle_unique_id !== target.handle_unique_id)) {
+                        throw new models_1.ToolingError('API_ERROR', 'The platform returned another agent conversation.');
+                    }
+                    return resolved;
+                };
+                const ready = async (sessionUid, timeoutMs) => {
+                    if (!selected.runtimeReleaseUid || selected.runtimeState === 'not_deployed')
+                        throw new models_1.ToolingError('UNSUPPORTED_ACTION', 'This agent has no deployed runtime.');
+                    try {
+                        await (0, agentReadiness_1.waitForAgentReadiness)({ signal: this.options.signal, progress: this.options.progress, timeoutMs,
+                            resolve: async (deadline) => {
+                                readinessDeadline = deadline;
+                                const account = await this.session.status(backend, true);
+                                if (!account.authenticated || account.username !== identity.username)
+                                    throw new models_1.ToolingError('AUTH_REJECTED', 'The MainSequence account changed while checking the agent. Choose the agent again.');
+                                return call('agent_session.resolve_runtime_access', { agent_session_uid: sessionUid });
+                            } });
+                    }
+                    finally {
+                        readinessDeadline = undefined;
+                    }
+                };
+                if (input.action === 'agent-get')
+                    data = { account: identity.username, agent: selected };
+                else if (input.action === 'agent-readiness') {
+                    const resolved = await resolveSession({ session_uid: uuid(input.sessionUid) });
+                    await ready(uuid(resolved.uid), input.timeoutMs);
+                    data = { account: identity.username, agentUid, sessionUid: uuid(resolved.uid), ready: true };
+                }
+                else if (input.action === 'agent-session') {
+                    if ([input.handleId, input.sessionUid].filter(value => value !== undefined).length !== 1) {
+                        throw new models_1.ToolingError('INVALID_REQUEST', 'Use exactly one conversation handle or session.');
+                    }
+                    let target;
+                    if (input.sessionUid !== undefined)
+                        target = { session_uid: uuid(input.sessionUid) };
+                    else {
+                        if (typeof input.handleId !== 'string' || !/^[-a-zA-Z0-9_]{1,255}$/.test(input.handleId)) {
+                            throw new models_1.ToolingError('INVALID_REQUEST', 'A stable conversation handle is required.');
+                        }
+                        target = { handle_unique_id: input.handleId };
+                    }
+                    const resolved = await resolveSession(target);
+                    data = { account: identity.username, agent: selected, sessionUid: uuid(resolved.uid),
+                        ...(resolved.bound_handle?.handle_unique_id ? { handleId: text(resolved.bound_handle.handle_unique_id, 255) } : {}) };
+                }
+                else if (input.action === 'agent-send') {
+                    const messageId = input.messageId === undefined ? (0, node_crypto_1.randomUUID)() : uuid(input.messageId);
+                    if (typeof input.message !== 'string' || !input.message.trim() || input.message.length > 64000)
+                        throw new models_1.ToolingError('INVALID_REQUEST', 'Enter a message of 1–64000 characters.');
+                    if (!['message', 'task'].includes(input.responseKind) || !selected.responseKinds.includes(input.responseKind))
+                        throw new models_1.ToolingError('UNSUPPORTED_ACTION', 'The agent does not advertise the requested response mode.');
+                    if (!selected.runtimeReleaseUid || selected.runtimeState === 'not_deployed')
+                        throw new models_1.ToolingError('UNSUPPORTED_ACTION', 'This agent has no deployed runtime.');
+                    if ([input.handleId, input.sessionUid, input.taskUid].filter(value => value !== undefined).length !== 1)
+                        throw new models_1.ToolingError('INVALID_REQUEST', 'Use exactly one conversation handle, session, or task.');
+                    let target;
+                    if (input.taskUid) {
+                        if (input.responseKind !== 'task')
+                            throw new models_1.ToolingError('INVALID_REQUEST', 'Continue an existing task in task mode.');
+                        await task(input.taskUid);
+                        target = { task_uid: uuid(input.taskUid) };
+                    }
+                    else if (input.sessionUid)
+                        target = { agent_uid: agentUid, agent_session_uid: uuid(input.sessionUid) };
+                    else {
+                        if (typeof input.handleId !== 'string' || !/^[-a-zA-Z0-9_]{1,255}$/.test(input.handleId))
+                            throw new models_1.ToolingError('INVALID_REQUEST', 'A stable conversation handle is required.');
+                        target = { agent_uid: agentUid, handle_unique_id: input.handleId };
+                    }
+                    if (input.waitForReady !== undefined && typeof input.waitForReady !== 'boolean')
+                        throw new models_1.ToolingError('INVALID_REQUEST', 'waitForReady must be a boolean.');
+                    if (input.waitForReady) {
+                        const resolved = await resolveSession(input.taskUid
+                            ? { session_uid: uuid((await task(input.taskUid)).agent_session_uid) }
+                            : input.sessionUid ? { session_uid: uuid(input.sessionUid) } : { handle_unique_id: input.handleId });
+                        await ready(uuid(resolved.uid));
+                    }
+                    const reply = await call('a2a.send_message', { ...target, message: input.message, message_id: messageId, response_kind: input.responseKind,
+                        ...(input.responseKind === 'task' ? { completion_policy: 'poll' } : {}) }, true);
+                    if (uuid(reply.agent_uid) !== agentUid || reply.response_kind !== input.responseKind || (input.sessionUid && uuid(reply.agent_session_uid) !== uuid(input.sessionUid)))
+                        throw new models_1.ToolingError('API_ERROR', 'The agent response does not match this conversation.');
+                    data = { account: identity.username, agent: selected, ...projectReply(reply) };
+                }
+                else {
+                    const previous = await task(input.taskUid);
+                    if (input.afterSequence !== undefined && (!Number.isInteger(input.afterSequence) || input.afterSequence < 0))
+                        throw new models_1.ToolingError('INVALID_REQUEST', 'Task event cursor must be nonnegative.');
+                    const result = input.action === 'agent-task-get' ? previous : await call(input.action === 'agent-task-wait' ? 'a2a.wait_task' : 'a2a.cancel_task', { task_uid: uuid(input.taskUid), ...(input.action === 'agent-task-wait' ? { after_sequence: input.afterSequence ?? previous.event_cursor, timeout_seconds: 15 } : {}) }, input.action === 'agent-task-cancel');
+                    if (uuid(result.agent_uid) !== agentUid || uuid(result.task_uid) !== uuid(input.taskUid))
+                        throw new models_1.ToolingError('API_ERROR', 'The task result does not match the selected agent.');
+                    data = { account: identity.username, agent: selected, ...projectReply(result) };
+                }
+            }
+            return { schemaVersion: 1, action: input.action, status: 'success', summary: input.action === 'agent-send' ? 'Agent response received.' : 'Agent operation completed.', data };
+        }
+        catch (error) {
+            const failure = this.options.signal?.aborted ? new models_1.ToolingError('CANCELLED', 'Agent operation cancelled.')
+                : error instanceof models_1.ToolingError ? error : new models_1.ToolingError('API_ERROR', 'The agent operation could not complete.');
+            return { schemaVersion: 1, action: input.action, status: failure.code === 'CANCELLED' ? 'cancelled' : 'failure', summary: failure.message,
+                error: { code: failure.code, message: failure.message }, ...(sent ? { effects: { state: 'partial-or-uncertain', message: 'The remote agent may have received this request. Do not automatically resend it; inspect its session or task first.' } } : {}) };
+        }
+    }
+}
+exports.AgentClient = AgentClient;
+function projectReply(reply) {
+    const result = { sessionUid: uuid(reply.agent_session_uid), responseKind: reply.response_kind || 'task' };
+    if (reply.response_kind === 'message') {
+        if (typeof reply.message !== 'string' || !reply.message.trim())
+            throw new models_1.ToolingError('API_ERROR', 'The agent returned an empty message.');
+        result.message = text(reply.message, 64000);
+    }
+    else
+        Object.assign(result, { taskUid: uuid(reply.task_uid), status: text(reply.status, 100), terminal: reply.terminal === true,
+            eventCursor: reply.event_cursor, cancellationRequested: reply.cancellation_requested === true,
+            outputs: Array.isArray(reply.outputs) ? reply.outputs : [], events: Array.isArray(reply.events) ? reply.events : [], timedOut: reply.timed_out === true });
+    return result;
+}
