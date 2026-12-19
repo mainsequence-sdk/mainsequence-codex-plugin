@@ -46,7 +46,13 @@ test('detached packaged MCP server: tools, immutable UI, validation, no startup 
   assert.equal(init.result.capabilities.tools.listChanged, true);
   assert.match(init.result.instructions, /ms_\* tools/);
   const listed = (await rpc('tools/list')).result.tools;
-  assert.deepEqual(listed.map(tool => tool.name), ['mainsequence_open', 'mainsequence_discover', 'mainsequence_tools', 'mainsequence_stage_message', 'mainsequence_agent_request', 'mainsequence_agent_status', 'mainsequence_submission', 'mainsequence_view', 'mainsequence_connection', 'mainsequence_call_tool','mainsequence_agent_task','mainsequence_workspace','mainsequence_action','mainsequence_operations','mainsequence_settings','mainsequence_agent_prepare','mainsequence_plugin', registered]);
+  assert.deepEqual(listed.map(tool => tool.name), ['mainsequence_open', 'mainsequence_discover', 'mainsequence_tools', 'mainsequence_stage_message', 'mainsequence_agent_request', 'mainsequence_agent_status', 'mainsequence_submission', 'mainsequence_view', 'mainsequence_connection', 'mainsequence_call_tool','mainsequence_agent_task','mainsequence_workspace','mainsequence_action','mainsequence_operations','mainsequence_settings','mainsequence_agent_prepare', 'mainsequence_onboarding', 'mainsequence_onboarding_step', 'mainsequence_plugin', registered]);
+  // The model reads the onboarding checklist; acting on a step is the person's press in the panel.
+  const onboardingRead = listed.find(tool => tool.name === 'mainsequence_onboarding'), onboardingStep = listed.find(tool => tool.name === 'mainsequence_onboarding_step');
+  assert.deepEqual([onboardingRead.annotations.readOnlyHint, onboardingRead._meta], [true, undefined]);
+  assert.deepEqual(onboardingRead.inputSchema.required, ['contextId']);
+  assert.deepEqual([onboardingStep.annotations.readOnlyHint, onboardingStep._meta.ui.visibility], [false, ['app']]);
+  assert.deepEqual(onboardingStep.inputSchema.properties.action.enum, ['mark_done', 'turn_off', 'turn_on', 'redo', 'open_command_center']);
   assert.ok(listed.slice(0, 3).every(tool => tool.annotations.readOnlyHint));
   assert.equal(listed.some(tool => tool.name === foreign), false, 'another backend\'s cached tools never appear in this server\'s list');
   // Releases, active runs and waiting for a run are reads the model can make without confirmation.

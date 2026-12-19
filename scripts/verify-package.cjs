@@ -1,7 +1,8 @@
 // Check the npm archive as Codex installs it: unpacked without lifecycle scripts, with the
 // manifest, hooks, skills and bundled runner at the package root and no node_modules. Given a
 // folder instead, check that installed plugin: a Git source's checkout (scripts/verify-git-source.cjs),
-// which has no package.json, at the version named after it or this package's.
+// which has no package.json, at the version named after it or this package's. `--published` after the
+// version marks a build already released: it is checked against its own build-info, even at this version.
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
@@ -10,7 +11,7 @@ const exists = file => fs.stat(file).then(() => true).catch(() => false);
 async function main() {
   const pkg = require('../package.json');
   const archive = path.resolve(process.argv[2] || `artifacts/dev-mainsequence-codex-plugin-${pkg.version}.tgz`);
-  const folder = (await fs.stat(archive)).isDirectory();
+  const folder = (await fs.stat(archive)).isDirectory(), published = process.argv[4] === '--published';
   const temporary = await fs.mkdtemp(path.join(os.tmpdir(), 'ms codex plugin '));
   try {
     const installed = folder ? archive : path.join(temporary, 'installed plugin');
@@ -20,7 +21,7 @@ async function main() {
       if (unpack.status !== 0) throw new Error('Could not unpack the npm artifact.');
     }
     const manifest = JSON.parse(await fs.readFile(path.join(installed, '.codex-plugin/plugin.json'), 'utf8'));
-    const metadata = folder ? await folderMetadata(installed, process.argv[3], pkg) : JSON.parse(await fs.readFile(path.join(installed, 'package.json'), 'utf8'));
+    const metadata = folder ? await folderMetadata(installed, process.argv[3], pkg, published) : JSON.parse(await fs.readFile(path.join(installed, 'package.json'), 'utf8'));
     const info = JSON.parse(await fs.readFile(path.join(installed, 'build-info.json'), 'utf8'));
     if (manifest.name !== 'mainsequence' || manifest.version !== metadata.version || manifest.hooks !== './hooks/hooks.json' || manifest.skills !== './skills/' || manifest.mcpServers !== './.mcp.json') throw new Error('The npm artifact must contain the versioned Codex compatibility manifest.');
     if (info.devtools.version !== metadata.dependencies['@dev-mainsequence/devtools']) throw new Error('build-info must record the pinned devtools version.');
@@ -58,13 +59,13 @@ async function main() {
     if (foreign.status !== 0 || foreign.stdout !== '') throw new Error('A mention of another plugin\'s ms skill must pass through.');
     const failure = spawnSync(process.execPath, [runner, 'sync', '--message', 'retired', '--json'], { cwd: temporary, env, encoding: 'utf8' });
     if (failure.status !== 1 || JSON.parse(failure.stdout).error.code !== 'INVALID_REQUEST') throw new Error('The terminal CLI must keep working through this package.');
-    await require('./check-panel-package.cjs')(installed, env);
+    await require('./check-panel-package.cjs')(installed, env, { published });
     console.log(`Codex plugin ${manifest.name} ${manifest.version} installs from ${folder ? 'its Git source' : 'the npm archive'} with devtools ${info.devtools.version} bundled; the MCP panel, hook and terminal CLI run without node_modules.`);
   } finally { await fs.rm(temporary, { recursive: true, force: true }); }
 }
-// This package's version and devtools pin, or, for another version, the devtools its build-info names.
-async function folderMetadata(installed, version, pkg) {
-  if (!version || version === pkg.version) return pkg;
+// This package's version and devtools pin, or, for another version or a published build, the devtools its build-info names.
+async function folderMetadata(installed, version, pkg, published) {
+  if (!version || (version === pkg.version && !published)) return pkg;
   const info = JSON.parse(await fs.readFile(path.join(installed, 'build-info.json'), 'utf8'));
   return { version, dependencies: { '@dev-mainsequence/devtools': info.devtools.version } };
 }

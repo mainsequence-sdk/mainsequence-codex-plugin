@@ -17,13 +17,15 @@ stay unchanged. No probe or custom Codex build is shipped.
 | Projects | Search/pages, branch counts, descriptions, repository/branch links; local setup/update with Codex AGENTS.md; progress, cancellation, partial-effect reporting and explicit native workspace handoff |
 | Releases | The deployment history of resource releases only (APIs, agents, static sites), as in Command Center: one row per deployment, newest first, over the last day by default or 7, 30 or 90, with type and local-repository filters, repository and release, branch, commit, start, state, stage progress, duration, source and error; pages; a deployment opens its stages and logs; dates and times in the machine's zone, named under the history; read-only. While the history is shown, `deployment-active` every 30 s, so a deployment that starts after the read appears by itself, and one re-read when one ends or starts; checks wait while hidden, never overlap and pause after an hour in which nothing started or ended |
 | Deployments | Environment/branch history, pages, run/workflow stages, related runs, durations, errors, stage logs, log filtering/cursors; a running run's details re-read every 10 s while shown and visible, pausing after an hour; read-only |
+| Tutorial | On Home: the platform's onboarding checklist, the same list as Command Center's Tutorial, in its order, grouped under You and Organization, with each step's status and done count; a step done in Command Center has an "In Command Center" header in another color and **Open in Command Center**, and is not guided here; Mark as done, Turn off, Turn on and Redo on every step. Read when Home is drawn and when the panel becomes visible again; never polled; folded once every step is done or turned off; hidden when it cannot be read (a person without an Organization) |
 | Settings | Existing shared account, browser login, connection check, renewal, explicit shared sign-out; repositories folder/backend/Command Center settings; diagnostics and local scan |
 | Activity | Agent receipts/tasks plus accepted workspace operations, progress, explicit cancellation and results; accepted workspace work survives panel close/native Stop while the server remains alive |
 
 ## What the plugin exposes automatically
 
-Enabling MainSequence registers the plugin's bundled `mainsequence` MCP server and its 16
-integration tools (15 model-visible and one app-only submission acknowledgement), plus one
+Enabling MainSequence registers the plugin's bundled `mainsequence` MCP server and its 19
+integration tools (16 model-visible and three app-only: the submission acknowledgement, the
+plugin update and the onboarding step actions), plus one
 `ms_<tool>_<hash>` tool for every tool of every saved project MCP connection, named and
 bound exactly as the Claude Desktop plugin names and binds them. Those tools use the
 shared devtools session. The plugin does not mirror the central platform `/mcp` catalog as
@@ -193,6 +195,8 @@ updates the plugin.
 | `mainsequence_action` | Reviewed allowlisted devtools repository/project operations |
 | `mainsequence_operations` | Host-owned accepted-operation status and cancellation |
 | `mainsequence_settings` | Public shared preferences and existing shared-session login/renewal/sign-out |
+| `mainsequence_onboarding` | `onboarding` with `expectedAccount`: the person's checklist, read-only; needs a contextId but no environment |
+| `mainsequence_onboarding_step` | App-only: `onboarding-step` (Mark as done, Turn off, Turn on, Redo) with `expectedAccount`, or `onboarding-link` with the saved Command Center URL |
 | `mainsequence_plugin` | App-only plugin version check against the published catalog, and the confirmed update through Codex's plugin commands |
 
 The discovery tools are model- and app-accessible and return useful structured results

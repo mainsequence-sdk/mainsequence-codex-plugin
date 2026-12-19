@@ -2,7 +2,7 @@
 const { spawn } = require('node:child_process');
 const readline = require('node:readline');
 const path = require('node:path');
-module.exports = async function checkPanel(installed, env) {
+module.exports = async function checkPanel(installed, env, { published = false } = {}) {
   // Started from the packaged .mcp.json, as Codex starts it. MAINSEQUENCE_NODE keeps the launcher on this Node
   // unless the caller chooses (MAINSEQUENCE_NODE=program runs the server in the plugin's program).
   // On Windows Codex finds runtime\mainsequence-run.cmd for the command, through PATHEXT, and starts it with cmd.exe.
@@ -20,7 +20,8 @@ module.exports = async function checkPanel(installed, env) {
   try {
     await rpc('initialize', { protocolVersion: '2025-11-25', clientInfo: { name: 'package-check', version: '1' }, capabilities: {} });
     const { tools } = await rpc('tools/list');
-    if (tools.length !== 17 || !tools.slice(0, 3).every(tool => tool.annotations.readOnlyHint) || tools[4].annotations.readOnlyHint) throw new Error('Expected discovery and durable agent delivery tools');
+    // This build lists exactly its 19 tools; a published build lists those of its own release, which may be fewer.
+    if ((!published && tools.length !== 19) || !tools.slice(0, 3).every(tool => tool.annotations.readOnlyHint) || tools[4].annotations.readOnlyHint) throw new Error('Expected discovery and durable agent delivery tools');
     const uri = tools.find(tool => tool.name === 'mainsequence_open')?._meta?.ui?.resourceUri;
     const { contents } = await rpc('resources/read', { uri });
     if (!contents[0].text.includes('const BUILD =') || !contents[0].text.includes('"panelId":')) throw new Error('The panel must contain immutable build metadata');

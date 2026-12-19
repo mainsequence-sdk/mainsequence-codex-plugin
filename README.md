@@ -99,7 +99,10 @@ Tools, Activity** and **Settings**.
    own MainSequence deployment, set its API URL as the backend in Settings before signing
    in. Set the **Command Center URL** there as well, so project and repository links open
    in Command Center.
-3. Pick an **organization environment** in the panel header. Agents, MCPs, projects and
+3. **Home** shows the **Tutorial**: the onboarding steps Command Center's Tutorial shows,
+   with what is done. Steps done in Command Center say so and open it; mark, turn off,
+   turn on or redo any step there.
+4. Pick an **organization environment** in the panel header. Agents, MCPs, projects and
    deployments are shown for that environment, and MainSequence tools Codex calls are
    bound to it.
 

@@ -589,3 +589,63 @@ test('a running deployment re-reads every 10 s only while shown and visible, end
   assert.doesNotMatch(flatten(ui.el('results')), /Auto-refresh/);
   assert.ok(button(ui, 'results', '← Deployments'), 'the run keeps its way back');
 });
+
+// The onboarding checklist as devtools returns it: the platform's steps with their words, labels and actions.
+const onboardingStep = (key, number, title, scope, scopeLabel, status) => ({ key, number, title, scope, scopeLabel, place: 'command_center', placeLabel: 'In Command Center', status,
+  turnedOff: false, description: `${title}, described`, label: status === 'done' ? 'Done' : 'To do',
+  actions: status === 'done' ? [{ action: 'redo', label: 'Redo' }] : [{ action: 'mark_done', label: 'Mark as done' }, { action: 'turn_off', label: 'Turn off' }] });
+const onboardingChecklist = cloud => ({ steps: [onboardingStep('connect_code_assistant', 1, 'Connect your code assistant', 'user', 'You', 'done'),
+  onboardingStep('connect_cloud', 2, "Connect your organization's cloud", 'organization', 'Organization', cloud)],
+  done: cloud === 'done' ? 2 : 1, total: 2, currentStepKey: 'connect_cloud', settled: cloud === 'done' });
+const settleTutorial = async () => { for (let i = 0; i < 4; i++) await new Promise(resolve => setTimeout(resolve, 2)); };
+
+test('Home shows the onboarding checklist, where each step is done and the person\'s actions on it', async () => {
+  const calls = [];
+  const ui = await panel(async (name, args) => {
+    calls.push([name, JSON.parse(JSON.stringify(args))]);
+    if (name === 'mainsequence_open') return status;
+    if (name === 'mainsequence_onboarding') return { summary: '1 of 2 onboarding steps done.', checklist: onboardingChecklist('todo') };
+    if (name === 'mainsequence_onboarding_step') return args.action === 'open_command_center' ? { summary: 'Command Center opened in the browser.', url: 'https://app.example/app' }
+      : { summary: '2 of 2 onboarding steps done.', checklist: onboardingChecklist('done') };
+    return { results: [], count: 0 };
+  });
+  await ui.el('home-tab').onclick(); await settleTutorial();
+  const text = flatten(ui.el('results'));
+  assert.match(text, /Tutorial .*1 of 2 done/s);
+  // A browser fires toggle when the card is drawn open; that is not the person folding or unfolding it.
+  const tutorial = () => walk(ui.el('results')).find(e => e.className === 'card tutorial');
+  assert.equal(tutorial().open, true); tutorial().ontoggle();
+  assert.equal(button(ui, 'results', 'Open in Command Center').className, 'primary', 'the next step leads with its Command Center link');
+  assert.match(text, /You .*1\. Connect your code assistant .*Organization .*In Command Center .*2\. Connect your organization's cloud .*To do/s);
+  // The checklist is the person's own: it needs no environment.
+  assert.deepEqual(calls.find(([name]) => name === 'mainsequence_onboarding')[1], { contextId: 'context' });
+  await button(ui, 'results', 'Open in Command Center').onclick();
+  assert.deepEqual(calls.at(-1), ['mainsequence_onboarding_step', { contextId: 'context', stepKey: 'connect_cloud', action: 'open_command_center' }]);
+  assert.equal(ui.el('notice').textContent, 'Command Center opened in the browser.');
+  await button(ui, 'results', 'Mark as done').onclick();
+  assert.deepEqual(calls.at(-1), ['mainsequence_onboarding_step', { contextId: 'context', stepKey: 'connect_cloud', action: 'mark_done' }]);
+  assert.match(flatten(ui.el('results')), /2 of 2 done/);
+  assert.equal(tutorial().open, false, 'a settled checklist folds');
+  tutorial().open = true; tutorial().ontoggle();
+  await button(ui, 'results', 'Redo').onclick();
+  assert.equal(tutorial().open, true, 'the person\'s unfolding is kept');
+  assert.equal(button(ui, 'results', 'Open in Command Center'), undefined, 'a done step has nothing left to open');
+  // Back from Command Center the checklist is read again, and only then: nothing polls it.
+  const reads = () => calls.filter(([name]) => name === 'mainsequence_onboarding').length, before = reads();
+  ui.visibility('hidden'); ui.visibility('visible'); await settleTutorial();
+  assert.equal(reads(), before + 1);
+});
+
+test('Home shows no checklist when it cannot be read, and none before sign-in', async () => {
+  const ui = await panel(async name => {
+    if (name === 'mainsequence_open') return status;
+    if (name === 'mainsequence_onboarding') throw Object.assign(new Error('Onboarding requires a user organization.'), { code: 'FORBIDDEN' });
+    return { results: [], count: 0 };
+  });
+  await ui.el('home-tab').onclick(); await settleTutorial();
+  assert.doesNotMatch(flatten(ui.el('results')), /Tutorial/);
+  const names = [];
+  const signedOut = await panel(async name => { names.push(name); return name === 'mainsequence_open' ? { account: { authenticated: false }, contextId: null, environments: [] } : { results: [], count: 0 }; });
+  await signedOut.el('home-tab').onclick(); await settleTutorial();
+  assert.equal(names.includes('mainsequence_onboarding'), false);
+});

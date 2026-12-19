@@ -9,6 +9,7 @@ import { createDiscovery, DiscoveryError } from './hosts/discovery';
 import { createWorkspace } from './hosts/workspace';
 import { createMessaging, conversationIdentity } from './hosts/messaging';
 import { createPluginUpdate } from './hosts/pluginUpdate';
+import { createOnboarding } from './hosts/onboarding';
 import { CLIENT_ID } from './hosts/clientId';
 
 type RecordValue = Record<string, unknown>;
@@ -18,7 +19,7 @@ const build = JSON.parse(readFileSync(path.join(root, 'build-info.json'), 'utf8'
 // Capture an immutable resource at process start; both server and panel compare its identity.
 const template = readFileSync(path.join(dist, 'hosts/panel/panel.html'), 'utf8');
 const brandBytes = readFileSync(path.join(root, 'assets/mainsequence-mark.svg'));
-const panelId = createHash('sha256').update(brandBytes).update(build.version).update(JSON.stringify(build.devtools)).update(template).update(readFileSync(path.join(dist, 'panel-server.js'))).update(readFileSync(path.join(dist, 'hosts/discovery.js'))).update(readFileSync(path.join(dist, 'hosts/messaging.js'))).update(readFileSync(path.join(dist, 'hosts/workspace.js'))).update(readFileSync(path.join(dist, 'hosts/pluginUpdate.js'))).digest('hex');
+const panelId = createHash('sha256').update(brandBytes).update(build.version).update(JSON.stringify(build.devtools)).update(template).update(readFileSync(path.join(dist, 'panel-server.js'))).update(readFileSync(path.join(dist, 'hosts/discovery.js'))).update(readFileSync(path.join(dist, 'hosts/messaging.js'))).update(readFileSync(path.join(dist, 'hosts/workspace.js'))).update(readFileSync(path.join(dist, 'hosts/pluginUpdate.js'))).update(readFileSync(path.join(dist, 'hosts/onboarding.js'))).digest('hex');
 const uri = `ui://mainsequence/panel-${build.version}-${panelId.slice(0, 16)}.html`;
 const brand = 'data:image/svg+xml;base64,' + brandBytes.toString('base64');
 const html = template.replace('--brand-image: none', '--brand-image: url(\"' + brand + '\")').replace('/* MAINSEQUENCE_PANEL_BUILD */ null', JSON.stringify({ version: build.version, panelId }));
@@ -37,6 +38,7 @@ const discovery = createDiscovery({
   }
 });
 const workspace = createWorkspace(discovery,{fetch:transport.fetch, sessionLock:transport.sessionLock});
+const onboarding = createOnboarding(discovery);
 // Devtools owns the bounded connection cache; this host only supplies its lifetime.
 const mcpCache = createMcpConnectionCache();
 const messaging = createMessaging(discovery, signal => createDevTools({ host: createNodeHost(), signal, fetch:transport.fetch, sessionLock:transport.sessionLock, clientId: CLIENT_ID }).dispatch);
@@ -70,6 +72,8 @@ const definitions: Definition[] = [
   {name:'mainsequence_settings',title:'MainSequence account and workspace settings',description:'Read settings, or explicitly save workspace preferences, sign in, renew or sign out using the same shared machine session as other MainSequence clients. Signing out affects the shared account.',properties:{action:{type:'string',enum:['get','save','login','logout','refresh-token']},backend:{type:'string'},baseDir:{type:'string'},commandCenterUrl:{type:'string'}},required:['action'],mutation:true},
 
   {name:'mainsequence_agent_prepare',title:'Prepare a MainSequence agent conversation',description:'Open or resume the selected agent session and wait for readiness. Does not send any message or introduction.',properties:{...fields,agentUid:{type:'string'},conversationKey:{type:'string'}},required:['contextId','environmentUid','agentUid'],mutation:true},
+  {name:'mainsequence_onboarding',title:'Read the MainSequence onboarding checklist',description:'Read the person\'s onboarding checklist, the same one Command Center\'s Tutorial shows: every step in order with its title, whether it is done, and where it is done (placeLabel "In Command Center", or null for a step done here in the code assistant). summary says how many are done and which step is next. Use contextId from mainsequence_open; no environment is needed. Read-only: the person marks, turns off, turns on or redoes a step in the MainSequence panel, and never asks you to.',properties:{contextId:{type:'string'}},required:['contextId']},
+  {name:'mainsequence_onboarding_step',title:'Act on a MainSequence onboarding step',description:'App-only. The person\'s own press in the panel: mark_done, turn_off, turn_on or redo a step of the onboarding checklist (the answer is the whole checklist), or open_command_center to open Command Center in the browser.',properties:{contextId:{type:'string'},stepKey:{type:'string'},action:{type:'string',enum:['mark_done','turn_off','turn_on','redo','open_command_center']}},required:['contextId','action'],mutation:true,appOnly:true},
   {name:'mainsequence_plugin',title:'MainSequence plugin version and update',description:'App-only. Read the running plugin version against the published marketplace catalog and the copy Codex has installed, or update the plugin with Codex\'s own plugin commands after the person confirms in the panel. The new version loads in a new chat.',properties:{action:{type:'string',enum:['version','update']},recheck:{type:'boolean'}},required:['action'],mutation:true,appOnly:true},
 ];
 const send = (value: unknown) => process.stdout.write(JSON.stringify(value) + '\n');
@@ -106,6 +110,7 @@ async function toolCall(params: RecordValue, signal: AbortSignal) {
     : definition.name === 'mainsequence_connection' ? await discovery.connection(dispatch, args)
     : definition.name === 'mainsequence_call_tool' ? await discovery.invoke(dispatch, args)
     : definition.name === 'mainsequence_plugin' ? await plugin.call(args, signal)
+    : definition.name === 'mainsequence_onboarding' || definition.name === 'mainsequence_onboarding_step' ? await onboarding.call(definition.name, args, dispatch)
     : ['mainsequence_workspace','mainsequence_action','mainsequence_operations','mainsequence_settings'].includes(definition.name) ? await workspace.call(definition.name,args,dispatch,signal,conversationId)
     : await messaging.call(definition.name, args, dispatch, conversationId, signal);
   // Connection and account changes re-register the project tools; a fresh catalog read updates them in place.
