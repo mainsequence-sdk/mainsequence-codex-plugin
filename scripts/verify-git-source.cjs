@@ -27,8 +27,9 @@ function strictGit(work) {
   return { GIT_CONFIG_GLOBAL: config, GIT_CONFIG_NOSYSTEM: '1' };
 }
 /** Runs the installed plugin's MCP server, hook and runner (scripts/verify-package.cjs on a folder). */
-function runPlugin(installed, version) {
-  const result = spawnSync(process.execPath, [path.join(__dirname, 'verify-package.cjs'), installed, version], { cwd: root, encoding: 'utf8' });
+// A published build is checked against what it records itself (its build-info), not this checkout's pins and tools.
+function runPlugin(installed, version, published = false) {
+  const result = spawnSync(process.execPath, [path.join(__dirname, 'verify-package.cjs'), installed, version, ...(published ? ['--published'] : [])], { cwd: root, encoding: 'utf8' });
   if (result.status !== 0) throw new Error(`The plugin checked out from Git does not run: ${result.stderr || result.stdout}`);
   return result.stdout.trim();
 }
@@ -89,7 +90,7 @@ function verifyPublished(work) {
   const installed = lib.materialize(plugin.source, path.join(work, 'checkout'), strictGit(work));
   assert.equal(fs.readFileSync(path.join(installed, '.gitattributes'), 'utf8'), lib.ATTRIBUTES, 'The published plugin turns off line-ending conversion');
   lib.checkLaunchable(installed);
-  console.log(runPlugin(installed, plugin.source.version));
+  console.log(runPlugin(installed, plugin.source.version, true));
   console.log(`The marketplace's ${plugin.source.ref} (${plugin.source.sha}) installs as Codex installs it.`);
 }
 
