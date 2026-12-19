@@ -70,14 +70,19 @@ export function createDiscovery(dependencies?: {
       return { ...base, issue: { code: error.code, message: error.message } };
     }
   }
-  async function scoped(dispatch: Dispatch, args: Row, run: (context: Context, environmentUid: string) => Promise<unknown>) {
+  /**
+   * Runs `run` for the context's verified account. With `environment: false` (the person's own
+   * reads, such as the onboarding checklist) no environment is needed or remembered.
+   */
+  async function scoped(dispatch: Dispatch, args: Row, run: (context: Context, environmentUid: string) => Promise<unknown>, options: { environment?: boolean } = {}) {
     prune();
     const context = contexts.get(String(args.contextId));
     if (!context) throw new DiscoveryError('CONTEXT_CHANGED', `contextId ${shown(args.contextId)} is unknown to this server (contexts live 30 minutes in the chat's server process). Call mainsequence_open again and use its contextId.`);
-    if (!uuid(args.environmentUid) || !context.environments.has(args.environmentUid.toLowerCase())) {
+    const needsEnvironment = options.environment !== false;
+    if (needsEnvironment && (!uuid(args.environmentUid) || !context.environments.has(args.environmentUid.toLowerCase()))) {
       throw invalid(`environmentUid ${shown(args.environmentUid)} is not one of this account's environments: ${[...context.environments].map(([uid, name]) => `${name} = ${uid}`).join('; ')}.`);
     }
-    const environmentUid = args.environmentUid.toLowerCase();
+    const environmentUid = needsEnvironment ? String(args.environmentUid).toLowerCase() : '';
     async function verify() {
       // Host settings may change while the panel is open. Devtools binds domain
       // requests to the verified account; this local check invalidates the old view.
@@ -100,6 +105,7 @@ export function createDiscovery(dependencies?: {
       throw error;
     }
     await verify();
+    if (!needsEnvironment) return answer;
     const key = accountKey(context.backend, context.account);
     while (selectedEnvironments.size >= 32 && !selectedEnvironments.has(key)) selectedEnvironments.delete(selectedEnvironments.keys().next().value!);
     selectedEnvironments.set(key, environmentUid);

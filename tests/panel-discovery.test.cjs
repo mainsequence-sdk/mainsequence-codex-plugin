@@ -239,3 +239,14 @@ test('an authentication failure during a scoped call keeps its cause in the refr
  await assert.rejects(service.invoke(dispatch,{...selected,releaseUid,tool:'metrics'}),{code:'CONTEXT_CHANGED',message:/\(AUTH_REJECTED: The MCP endpoint returned HTTP 401\.\)/});
  await assert.rejects(service.view(f.dispatch,{...selected,view:'connections'}),{code:'CONTEXT_CHANGED'},'the context is dropped after an authentication failure');
 });
+
+test('an account-level read needs no environment and leaves the remembered one alone', async t => {
+  const f = await fixture(t), service = createDiscovery();
+  const opened = await service.status(f.dispatch);
+  let seen;
+  assert.equal(await service.scoped(f.dispatch, { contextId: opened.contextId }, async (context, environment) => { seen = [context.account, environment]; return 'read'; }, { environment: false }), 'read');
+  assert.deepEqual(seen, ['fixture-user', '']);
+  assert.equal((await service.status(f.dispatch)).selectedEnvironmentUid, null);
+  await assert.rejects(service.scoped(f.dispatch, { contextId: opened.contextId }, async () => 'read'), /environmentUid/);
+  await assert.rejects(service.scoped(f.dispatch, { contextId: 'unknown' }, async () => 'read', { environment: false }), error => error.code === 'CONTEXT_CHANGED');
+});
