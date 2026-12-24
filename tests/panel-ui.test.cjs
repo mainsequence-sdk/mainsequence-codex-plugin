@@ -636,6 +636,27 @@ test('Home shows the onboarding checklist, where each step is done and the perso
   assert.equal(reads(), before + 1);
 });
 
+test('a step done here says what to do and what completes it, and Ask Codex drafts that request', async () => {
+  const step = { ...onboardingStep('run_migration_job', 1, 'Run the migration job', 'user', 'You', 'todo'), place: 'harness', placeLabel: 'In your code assistant',
+    note: 'Do this in your code assistant, not here.', instructions: 'Push example-tutorial and follow its migration job.', completedWhen: 'Done when its migration job succeeded.' };
+  const calls = [];
+  const ui = await panel(async (name, args) => {
+    calls.push(name);
+    if (name === 'mainsequence_open') return status;
+    if (name === 'mainsequence_onboarding') return { summary: '0 of 1 onboarding steps done.', checklist: { steps: [step], done: 0, total: 1, currentStepKey: 'run_migration_job', settled: false } };
+    return { results: [], count: 0 };
+  });
+  await ui.el('home-tab').onclick(); await settleTutorial();
+  assert.match(flatten(ui.el('results')), /In your code assistant .*Run the migration job .*Do this in your code assistant, not here\. .*Push example-tutorial and follow its migration job\. .*Done when its migration job succeeded\./s);
+  assert.equal(button(ui, 'results', 'Ask Codex').className, 'primary', 'asking is what the step needs');
+  assert.equal(button(ui, 'results', 'Mark as done').className, 'plain');
+  await button(ui, 'results', 'Ask Codex').onclick(); await settleTutorial();
+  const drafts = ui.requests.filter(r => r.method === 'ui/message');
+  assert.deepEqual(drafts.map(r => [r.params.content[0].text, r.params._meta['openai/message'].send]),
+    [['Push example-tutorial and follow its migration job. Done when its migration job succeeded.', false]]);
+  assert.equal(calls.includes('mainsequence_onboarding_step'), false, 'asking changes no step');
+});
+
 test('Home shows no checklist when it cannot be read, and none before sign-in', async () => {
   const ui = await panel(async name => {
     if (name === 'mainsequence_open') return status;

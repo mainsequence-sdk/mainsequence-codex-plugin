@@ -1,4 +1,4 @@
-import { readDesktopPreferences, type ActionResult, type OnboardingStepAction } from '@dev-mainsequence/devtools';
+import { readDesktopPreferences, type ActionResult } from '@dev-mainsequence/devtools';
 import { DiscoveryError, type Dispatch, type createDiscovery } from './discovery';
 
 type Row = Record<string, unknown>;
@@ -32,7 +32,7 @@ export function createOnboarding(discovery: ReturnType<typeof createDiscovery>, 
       }
       if (!STEP_ACTIONS.has(action)) throw new DiscoveryError('INVALID_REQUEST', `action must be one of ${[...STEP_ACTIONS].join(', ')} or open_command_center.`);
       if (typeof args.stepKey !== 'string' || !STEP_KEY.test(args.stepKey)) throw new DiscoveryError('INVALID_REQUEST', 'stepKey must be the key of a step from mainsequence_onboarding.');
-      return answer(await dispatch({ action: 'onboarding-step', ...scope, stepKey: args.stepKey, stepAction: action as OnboardingStepAction }));
+      return answer(await dispatch({ action: 'onboarding-step', ...scope, stepKey: args.stepKey, stepAction: action }));
     }, { environment: false });
   }
   return { call };
