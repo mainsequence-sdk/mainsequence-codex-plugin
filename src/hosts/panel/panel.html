@@ -215,7 +215,9 @@ function toolRow(item, target, run) { return group('item row', group('grow', but
 async function toolDetail(item, target, run) { if (run !== generation) return; return detail(async()=>{try{const data=await call('mainsequence_tools',{...target,releaseUid:item.uid});toolCache.set(target.contextId+item.uid,data);return data;}catch(error){const cached=toolCache.get(target.contextId+item.uid);if(!cached)throw error;return {...cached,catalogError:error.message};}}, (data, detailRun) => { const output = $('results'); append(output,back('Tools', () => { addingTools = false; return discover(0); }), group('detail-heading row between', group('grow', node('h2', item.name), caption(`Connected · ${data.tools.length} tools`)), button('Reload tools', () => toolDetail(item, target, generation)), button('Disconnect', () => connection(item, target, generation, false)))); if(data.catalogError) append(output,caption('Showing the previous catalog. Reload failed: '+data.catalogError)); if (!data.tools.length) append(output,empty('No tools exposed', 'Reload after the MCP publishes its catalog.')); for (const tool of data.tools) { const row = group('item', node('h3', tool.name), markdown(tool.description)); const input = node('textarea'); input.setAttribute('aria-label', 'JSON arguments for ' + tool.name); input.value = '{}'; const result = node('div'); const advanced = details('Schema and execution', group('stack', node('pre', JSON.stringify(tool.inputSchema, null, 2)), caption('Arguments (JSON)'), input, button('Review call', () => { let args; try { args = JSON.parse(input.value); if (!args || typeof args !== 'object' || Array.isArray(args)) throw Error(); } catch { result.replaceChildren(caption('Enter a JSON object matching the schema.')); return; } review('Run ' + tool.name + '?', item.name + ' · ' + environmentName() + '\n' + JSON.stringify(args, null, 2), detailRun, async () => { const response = await call('mainsequence_call_tool', { ...target, releaseUid: item.uid, tool: tool.name, arguments: args }); activity.push({ title: tool.name, summary: 'Tool call completed' }); if (detailRun === generation) result.replaceChildren(node('pre', JSON.stringify(response.result, null, 2))); }); }), result)); row.append(advanced); append(output,row); } }); }
 // The platform's onboarding checklist, the same list as Command Center's Tutorial. Devtools gives every
 // step its words, status label, where it is done and its actions. Read when Home is drawn and when the
-// panel comes back into view; never polled. Steps done in Command Center are shown, not guided.
+// panel comes back into view; never polled. Steps done in Command Center are shown, not guided. A step
+// done here says, in the platform's words, what to do and what completes it, and Ask Codex drafts that
+// request in Codex for the person to send.
 let tutorialRun = 0, tutorialOpen = null, tutorialHolder = null, tutorialControls = [];
 const tutorialTone = step => step.turnedOff ? 'off' : step.status === 'done' ? 'ok' : step.status === 'failed' ? 'bad' : step.status === 'in_progress' ? 'live' : 'off';
 async function loadTutorial(holder) {
@@ -237,15 +239,24 @@ function renderTutorial(holder, checklist) {
       const item = group('item tutorial-step'); item.setAttribute('data-onboarding-step', step.key);
       // The next step leads: its Command Center link, or Mark as done for a step done here.
       const current = step.key === checklist.currentStepKey && !checklist.settled, open = step.place === 'command_center' && !step.turnedOff && step.status !== 'done';
+      const ask = step.place === 'harness' && !step.turnedOff && step.status !== 'done' && step.instructions;
       if (current) item.setAttribute('aria-current', 'step');
       append(item, step.placeLabel && node('p', step.placeLabel, 'place'),
         group('row between', group('grow', node('h3', `${step.number}. ${step.title}`), caption(step.description)), badge(step.label, 'tone-' + tutorialTone(step))),
+        step.note && caption(step.note), ask && caption(step.instructions), ask && step.completedWhen && caption(step.completedWhen),
         group('row wrap', open && tutorialButton(holder, step.key, 'open_command_center', 'Open in Command Center', current ? 'primary' : 'plain'),
-          ...step.actions.map(({ action, label }) => tutorialButton(holder, step.key, action, label, current && !open && action === 'mark_done' ? 'primary' : 'plain'))));
+          ask && button('Ask Codex', () => askTutorial(step), current ? 'primary' : 'plain'),
+          ...step.actions.map(({ action, label }) => tutorialButton(holder, step.key, action, label, current && !open && !ask && action === 'mark_done' ? 'primary' : 'plain'))));
       box.append(item);
     }
   }
   holder.replaceChildren(box);
+}
+// Ask Codex: the platform's request for a step done here, as a native draft the person reads, changes and sends. It changes no step.
+function askTutorial(step) {
+  const text = [step.instructions, step.completedWhen].filter(Boolean).join(' ');
+  rpc('ui/message', { role: 'user', content: [{ type: 'text', text }], _meta: { 'openai/message': { target: 'active', send: false } } })
+    .then(() => { $('notice').textContent = 'Drafted in Codex. Read it, then send it.'; }).catch(failure);
 }
 function tutorialButton(holder, stepKey, action, label, cls) { const control = button(label, () => tutorialAction(holder, stepKey, action), cls); tutorialControls.push(control); return control; }
 async function tutorialAction(holder, stepKey, action) {
