@@ -1,0 +1,5 @@
+{
+  "name": "@dev-mainsequence/devtools",
+  "version": "0.3.36",
+  "main": "./index.js"
+}
