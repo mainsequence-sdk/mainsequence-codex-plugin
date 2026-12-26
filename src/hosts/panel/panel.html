@@ -216,8 +216,8 @@ async function toolDetail(item, target, run) { if (run !== generation) return; r
 // The platform's onboarding checklist, the same list as Command Center's Tutorial. Devtools gives every
 // step its words, status label, where it is done and its actions. Read when Home is drawn and when the
 // panel comes back into view; never polled. Steps done in Command Center are shown, not guided. A step
-// done here says, in the platform's words, what to do and what completes it, and Ask Codex drafts that
-// request in Codex for the person to send.
+// done here shows the platform's note and what completes it, and Ask Codex drafts, in Codex for the person
+// to send, a request to continue the tutorial in the step's repository up to that step.
 let tutorialRun = 0, tutorialOpen = null, tutorialHolder = null, tutorialControls = [];
 const tutorialTone = step => step.turnedOff ? 'off' : step.status === 'done' ? 'ok' : step.status === 'failed' ? 'bad' : step.status === 'in_progress' ? 'live' : 'off';
 async function loadTutorial(holder) {
@@ -239,11 +239,11 @@ function renderTutorial(holder, checklist) {
       const item = group('item tutorial-step'); item.setAttribute('data-onboarding-step', step.key);
       // The next step leads: its Command Center link, or Mark as done for a step done here.
       const current = step.key === checklist.currentStepKey && !checklist.settled, open = step.place === 'command_center' && !step.turnedOff && step.status !== 'done';
-      const ask = step.place === 'harness' && !step.turnedOff && step.status !== 'done' && step.instructions;
+      const ask = step.place === 'harness' && !step.turnedOff && step.status !== 'done';
       if (current) item.setAttribute('aria-current', 'step');
       append(item, step.placeLabel && node('p', step.placeLabel, 'place'),
         group('row between', group('grow', node('h3', `${step.number}. ${step.title}`), caption(step.description)), badge(step.label, 'tone-' + tutorialTone(step))),
-        step.note && caption(step.note), ask && caption(step.instructions), ask && step.completedWhen && caption(step.completedWhen),
+        step.note && caption(step.note), step.place === 'harness' && step.completedWhen && caption(step.completedWhen),
         group('row wrap', open && tutorialButton(holder, step.key, 'open_command_center', 'Open in Command Center', current ? 'primary' : 'plain'),
           ask && button('Ask Codex', () => askTutorial(step), current ? 'primary' : 'plain'),
           ...step.actions.map(({ action, label }) => tutorialButton(holder, step.key, action, label, current && !open && !ask && action === 'mark_done' ? 'primary' : 'plain'))));
@@ -252,9 +252,10 @@ function renderTutorial(holder, checklist) {
   }
   holder.replaceChildren(box);
 }
-// Ask Codex: the platform's request for a step done here, as a native draft the person reads, changes and sends. It changes no step.
+// Ask Codex on a step done here: one request in the plugin's own words, the same for every step and built from its
+// fields only, as a native draft the person reads, changes and sends. How to do the step is the tutorial in its repository. It changes no step.
 function askTutorial(step) {
-  const text = [step.instructions, step.completedWhen].filter(Boolean).join(' ');
+  const text = [`Continue the MainSequence tutorial${step.repositoryName ? ` in ${step.repositoryName}` : ''} up to the step “${step.title}”.`, step.completedWhen].filter(Boolean).join(' ');
   rpc('ui/message', { role: 'user', content: [{ type: 'text', text }], _meta: { 'openai/message': { target: 'active', send: false } } })
     .then(() => { $('notice').textContent = 'Drafted in Codex. Read it, then send it.'; }).catch(failure);
 }

@@ -101,8 +101,8 @@ Tools, Activity** and **Settings**.
    in Command Center.
 3. **Home** shows the **Tutorial**: the onboarding steps Command Center's Tutorial shows,
    with what is done. Steps done in Command Center say so and open it. A step done here
-   says what to do and what completes it, and **Ask Codex** drafts that request in Codex
-   for you to send. Mark, turn off, turn on or redo any step there.
+   shows its note and what completes it, and **Ask Codex** drafts a request to continue the
+   tutorial in the step's repository up to that step in Codex for you to send. Mark, turn off, turn on or redo any step there.
 4. Pick an **organization environment** in the panel header. Agents, MCPs, projects and
    deployments are shown for that environment, and MainSequence tools Codex calls are
    bound to it.
