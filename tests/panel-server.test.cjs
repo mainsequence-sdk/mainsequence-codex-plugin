@@ -51,6 +51,10 @@ test('detached packaged MCP server: tools, immutable UI, validation, no startup 
   const onboardingRead = listed.find(tool => tool.name === 'mainsequence_onboarding'), onboardingStep = listed.find(tool => tool.name === 'mainsequence_onboarding_step');
   assert.deepEqual([onboardingRead.annotations.readOnlyHint, onboardingRead._meta], [true, undefined]);
   assert.deepEqual(onboardingRead.inputSchema.required, ['contextId']);
+  // Codex plans or does only the steps done here, from the tutorial in the step's repository, never from steps it makes up.
+  assert.match(onboardingRead.description, /Plan or do a step only when its place is harness/);
+  assert.match(onboardingRead.description, /following the tutorial and guidance in the step's repository \(repositoryName and repositoryUid; its AGENTS\.md\) until what completedWhen says, and never make up steps the repository does not have/);
+  assert.doesNotMatch(onboardingRead.description, /instructions/);
   assert.deepEqual([onboardingStep.annotations.readOnlyHint, onboardingStep._meta.ui.visibility], [false, ['app']]);
   assert.deepEqual(onboardingStep.inputSchema.properties.action.enum, ['mark_done', 'turn_off', 'turn_on', 'redo', 'open_command_center']);
   assert.ok(listed.slice(0, 3).every(tool => tool.annotations.readOnlyHint));

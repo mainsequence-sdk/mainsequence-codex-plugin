@@ -636,24 +636,32 @@ test('Home shows the onboarding checklist, where each step is done and the perso
   assert.equal(reads(), before + 1);
 });
 
-test('a step done here says what to do and what completes it, and Ask Codex drafts that request', async () => {
-  const step = { ...onboardingStep('run_migration_job', 1, 'Run the migration job', 'user', 'You', 'todo'), place: 'harness', placeLabel: 'In your code assistant',
-    note: 'Do this in your code assistant, not here.', instructions: 'Push example-tutorial and follow its migration job.', completedWhen: 'Done when its migration job succeeded.' };
+test('a step done here shows its note and what completes it, and Ask Codex drafts continuing its repository\'s tutorial up to it', async () => {
+  const harness = (key, number, title, status, extra = {}) => ({ ...onboardingStep(key, number, title, 'user', 'You', status), place: 'harness', placeLabel: 'In your code assistant',
+    repositoryName: 'example-tutorial', note: 'Done in your code assistant, as you follow the tutorial in example-tutorial.', completedWhen: `Done when ${key} succeeded.`, ...extra });
+  // An older platform's instructions change nothing: the step reads and drafts as one without them.
+  const steps = [harness('push_repository', 1, 'Push the repository', 'done'), harness('run_migration_job', 2, 'Run the migration job', 'todo', { instructions: 'Push example-tutorial and follow its migration job.' }),
+    harness('run_market_job', 3, 'Run the market job', 'todo'), harness('deploy_api', 4, 'Deploy the API', 'todo', { turnedOff: true, label: 'Turned off', actions: [{ action: 'turn_on', label: 'Turn on' }] })];
   const calls = [];
   const ui = await panel(async (name, args) => {
     calls.push(name);
     if (name === 'mainsequence_open') return status;
-    if (name === 'mainsequence_onboarding') return { summary: '0 of 1 onboarding steps done.', checklist: { steps: [step], done: 0, total: 1, currentStepKey: 'run_migration_job', settled: false } };
+    if (name === 'mainsequence_onboarding') return { summary: '1 of 3 onboarding steps done.', checklist: { steps, done: 1, total: 3, currentStepKey: 'run_migration_job', settled: false } };
     return { results: [], count: 0 };
   });
   await ui.el('home-tab').onclick(); await settleTutorial();
-  assert.match(flatten(ui.el('results')), /In your code assistant .*Run the migration job .*Do this in your code assistant, not here\. .*Push example-tutorial and follow its migration job\. .*Done when its migration job succeeded\./s);
-  assert.equal(button(ui, 'results', 'Ask Codex').className, 'primary', 'asking is what the step needs');
+  const text = flatten(ui.el('results'));
+  assert.match(text, /In your code assistant .*Run the migration job .*Done in your code assistant, as you follow the tutorial in example-tutorial\. .*Done when run_migration_job succeeded\./s);
+  assert.doesNotMatch(text, /Push example-tutorial/);
+  // Ask Codex on every step done here that is neither done nor turned off; the current one leads.
+  const asks = walk(ui.el('results')).filter(e => e.textContent === 'Ask Codex' && e.onclick);
+  assert.deepEqual(asks.map(control => control.className), ['primary', 'plain']);
   assert.equal(button(ui, 'results', 'Mark as done').className, 'plain');
-  await button(ui, 'results', 'Ask Codex').onclick(); await settleTutorial();
+  for (const control of asks) { await control.onclick(); await settleTutorial(); }
   const drafts = ui.requests.filter(r => r.method === 'ui/message');
-  assert.deepEqual(drafts.map(r => [r.params.content[0].text, r.params._meta['openai/message'].send]),
-    [['Push example-tutorial and follow its migration job. Done when its migration job succeeded.', false]]);
+  assert.deepEqual(drafts.map(r => [r.params.content[0].text, r.params._meta['openai/message'].send]), [
+    ['Continue the MainSequence tutorial in example-tutorial up to the step “Run the migration job”. Done when run_migration_job succeeded.', false],
+    ['Continue the MainSequence tutorial in example-tutorial up to the step “Run the market job”. Done when run_market_job succeeded.', false]]);
   assert.equal(calls.includes('mainsequence_onboarding_step'), false, 'asking changes no step');
 });
 
