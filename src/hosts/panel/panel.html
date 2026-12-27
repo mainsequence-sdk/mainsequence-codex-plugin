@@ -253,9 +253,11 @@ function renderTutorial(holder, checklist) {
   holder.replaceChildren(box);
 }
 // Ask Codex on a step done here: one request in the plugin's own words, the same for every step and built from its
-// fields only, as a native draft the person reads, changes and sends. How to do the step is the tutorial in its repository. It changes no step.
+// fields only, as a native draft the person reads, changes and sends. How to do the step is the tutorial in its repository,
+// set up on this computer first when it is not there yet. It changes no step.
 function askTutorial(step) {
-  const text = [`Continue the MainSequence tutorial${step.repositoryName ? ` in ${step.repositoryName}` : ''} up to the step “${step.title}”.`, step.completedWhen].filter(Boolean).join(' ');
+  const text = [step.repositoryName && step.repositoryUid && `If ${step.repositoryName} is not set up on this computer yet, set it up first with \`mainsequence code-repository set-up-locally ${step.repositoryUid}\`.`,
+    `Continue the MainSequence tutorial${step.repositoryName ? ` in ${step.repositoryName}` : ''} up to the step “${step.title}”.`, step.completedWhen].filter(Boolean).join(' ');
   rpc('ui/message', { role: 'user', content: [{ type: 'text', text }], _meta: { 'openai/message': { target: 'active', send: false } } })
     .then(() => { $('notice').textContent = 'Drafted in Codex. Read it, then send it.'; }).catch(failure);
 }

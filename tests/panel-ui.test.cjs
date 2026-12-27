@@ -641,7 +641,7 @@ test('a step done here shows its note and what completes it, and Ask Codex draft
     repositoryName: 'example-tutorial', note: 'Done in your code assistant, as you follow the tutorial in example-tutorial.', completedWhen: `Done when ${key} succeeded.`, ...extra });
   // An older platform's instructions change nothing: the step reads and drafts as one without them.
   const steps = [harness('push_repository', 1, 'Push the repository', 'done'), harness('run_migration_job', 2, 'Run the migration job', 'todo', { instructions: 'Push example-tutorial and follow its migration job.' }),
-    harness('run_market_job', 3, 'Run the market job', 'todo'), harness('deploy_api', 4, 'Deploy the API', 'todo', { turnedOff: true, label: 'Turned off', actions: [{ action: 'turn_on', label: 'Turn on' }] })];
+    harness('run_market_job', 3, 'Run the market job', 'todo', { repositoryUid: 'repo-uid' }), harness('deploy_api', 4, 'Deploy the API', 'todo', { turnedOff: true, label: 'Turned off', actions: [{ action: 'turn_on', label: 'Turn on' }] })];
   const calls = [];
   const ui = await panel(async (name, args) => {
     calls.push(name);
@@ -654,6 +654,7 @@ test('a step done here shows its note and what completes it, and Ask Codex draft
   assert.match(text, /In your code assistant .*Run the migration job .*Done in your code assistant, as you follow the tutorial in example-tutorial\. .*Done when run_migration_job succeeded\./s);
   assert.doesNotMatch(text, /Push example-tutorial/);
   // Ask Codex on every step done here that is neither done nor turned off; the current one leads.
+  // A repository with a UID is set up on this computer first when it is not there yet; one without has nothing to set up.
   const asks = walk(ui.el('results')).filter(e => e.textContent === 'Ask Codex' && e.onclick);
   assert.deepEqual(asks.map(control => control.className), ['primary', 'plain']);
   assert.equal(button(ui, 'results', 'Mark as done').className, 'plain');
@@ -661,7 +662,8 @@ test('a step done here shows its note and what completes it, and Ask Codex draft
   const drafts = ui.requests.filter(r => r.method === 'ui/message');
   assert.deepEqual(drafts.map(r => [r.params.content[0].text, r.params._meta['openai/message'].send]), [
     ['Continue the MainSequence tutorial in example-tutorial up to the step “Run the migration job”. Done when run_migration_job succeeded.', false],
-    ['Continue the MainSequence tutorial in example-tutorial up to the step “Run the market job”. Done when run_market_job succeeded.', false]]);
+    ['If example-tutorial is not set up on this computer yet, set it up first with `mainsequence code-repository set-up-locally repo-uid`. '
+      + 'Continue the MainSequence tutorial in example-tutorial up to the step “Run the market job”. Done when run_market_job succeeded.', false]]);
   assert.equal(calls.includes('mainsequence_onboarding_step'), false, 'asking changes no step');
 });
 
