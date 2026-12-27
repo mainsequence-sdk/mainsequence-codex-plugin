@@ -1,0 +1,31 @@
+{
+  "description": "When a chat starts, gets MainSequence ready for this computer, downloading its program once per version. Executes commands from the ms slash-menu entry before inference. Requires hook trust. Ordinary prompts pass through.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh \"${PLUGIN_ROOT}/runtime/mainsequence-run\" \"${PLUGIN_ROOT}/dist/runner.js\" --codex-hook",
+            "commandWindows": "cmd /d /c call \"${PLUGIN_ROOT}\\runtime\\mainsequence-run.cmd\" \"${PLUGIN_ROOT}\\dist\\runner.js\" --codex-hook",
+            "timeout": 600,
+            "statusMessage": "Getting MainSequence ready for this computer (downloads once per version)"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh \"${PLUGIN_ROOT}/runtime/mainsequence-run\" \"${PLUGIN_ROOT}/dist/runner.js\" --codex-hook",
+            "commandWindows": "cmd /d /c call \"${PLUGIN_ROOT}\\runtime\\mainsequence-run.cmd\" \"${PLUGIN_ROOT}\\dist\\runner.js\" --codex-hook",
+            "timeout": 600,
+            "statusMessage": "Checking for an explicit MainSequence action"
+          }
+        ]
+      }
+    ]
+  }
+}
