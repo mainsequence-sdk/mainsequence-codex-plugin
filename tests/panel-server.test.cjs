@@ -51,6 +51,13 @@ test('detached packaged MCP server: tools, immutable UI, validation, no startup 
   const onboardingRead = listed.find(tool => tool.name === 'mainsequence_onboarding'), onboardingStep = listed.find(tool => tool.name === 'mainsequence_onboarding_step');
   assert.deepEqual([onboardingRead.annotations.readOnlyHint, onboardingRead._meta], [true, undefined]);
   assert.deepEqual(onboardingRead.inputSchema.required, ['contextId']);
+  // Codex plans or does only the steps done here, from the tutorial in the step's repository, never from steps it makes up.
+  assert.match(onboardingRead.description, /Plan or do a step only when its place is harness/);
+  assert.match(onboardingRead.description, /If it is not set up on this computer yet, first set it up with `mainsequence code-repository set-up-locally <repositoryUid>`, which leaves it connected to MainSequence\./);
+  assert.match(onboardingRead.description, /follow the tutorial and guidance in that repository \(its AGENTS\.md\) until what completedWhen says, and never make up steps the repository does not have/);
+  // Marking a step is app-only, so the model asks the person to do it in the panel.
+  assert.match(onboardingRead.description, /when completedWhen says the step is marked done, check that the rest of it holds, then ask the person to mark it done in the MainSequence panel/);
+  assert.doesNotMatch(onboardingRead.description, /instructions/);
   assert.deepEqual([onboardingStep.annotations.readOnlyHint, onboardingStep._meta.ui.visibility], [false, ['app']]);
   assert.deepEqual(onboardingStep.inputSchema.properties.action.enum, ['mark_done', 'turn_off', 'turn_on', 'redo', 'open_command_center']);
   assert.ok(listed.slice(0, 3).every(tool => tool.annotations.readOnlyHint));
