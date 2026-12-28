@@ -141,11 +141,13 @@ change it.
   [conversational project MCP connections](docs/conversational-mcp.md). A project MCP that
   has scaled to zero can take over a minute to answer its first call; the plugin waits.
 - **Code.** Your account's repositories and the local copies under your repositories
-  folder. **Set up** clones a repository into `<folder>/<organization>/projects/<name>-<uid>`
-  with its deploy key and writes an endpoint-only `.env`, optionally installing
-  dependencies. A local repository offers status, dependency sync and install, SDK update,
-  instructions and skills updates, legacy credential cleanup, a Docker build preview, a
-  devcontainer preview, and a confirmed delete.
+  folder. **Set up** clones a repository into
+  `<folder>/<organization>/code-repositories/<name>-<uid>` with its deploy key and writes
+  an endpoint-only `.env`, optionally installing dependencies. A copy in
+  `<folder>/<organization>/projects/` is listed and used where it is. A local repository
+  offers status, dependency sync and install, SDK update, instructions and skills updates,
+  legacy credential cleanup, a Docker build preview, a devcontainer preview, and a
+  confirmed delete.
 - **Projects.** The environment's MainSequence projects with their repository branches.
   **Set up project locally** prepares every member branch in its own checkout and hands
   the workspace to Codex, with a project `AGENTS.md`.
