@@ -10,9 +10,9 @@
         "source": "git-subdir",
         "url": "https://github.com/mainsequence-sdk/mainsequence-codex-plugin.git",
         "path": "plugins/mainsequence",
-        "ref": "plugin/v0.7.35",
-        "sha": "2bc625942017b2cbda18ff8a3d6791d425e7ae5d",
-        "version": "0.7.35"
+        "ref": "plugin/v0.7.36",
+        "sha": "46390a91e256753f15800c63cbbaa02c4245c0c6",
+        "version": "0.7.36"
       },
       "policy": {
         "installation": "AVAILABLE",
