@@ -150,8 +150,8 @@ change it.
   legacy credential cleanup, a Docker build preview, a devcontainer preview, and a
   confirmed delete.
 - **Projects.** The environment's MainSequence projects with their repository branches.
-  **Set up locally** first lists every folder it will use, by its full path, and whether
-  each is there already; once you confirm, it prepares every member branch in its own
+  **Set up locally** first shows the full path of the project's folder and what goes in it;
+  once you confirm, it prepares every member branch in its own
   checkout and hands the workspace to Codex, with a project `AGENTS.md`.
 - **Releases.** The deployment history of the environment's APIs, agents and static
   sites, as in Command Center: one row per deployment, newest first, with repository,
