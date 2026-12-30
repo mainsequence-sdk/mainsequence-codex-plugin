@@ -27,7 +27,7 @@ try {
   await fs.writeFile('artifacts/design-snapshot.json',JSON.stringify(results));
   data.catalogs={};for(const mcp of (data.connections.results||[]).slice(0,1))data.catalogs[mcp.uid]=await call('mainsequence_tools',{...selection,releaseUid:mcp.uid});
  }
- const resource=(await rpc.request('resources/read',{uri:tools.find(t=>t.name==='mainsequence_open')._meta.ui.resourceUri})).contents[0];
+ const resource=(await rpc.request('resources/read',{uri:tools.find(t=>t.name==='mainsequence_open_panel')._meta.ui.resourceUri})).contents[0];
  await fs.writeFile('artifacts/design-panel.html',resource.text);
  await fs.writeFile('artifacts/design-snapshot.json',JSON.stringify(results));
  await fs.writeFile('artifacts/design-live-acceptance-0.7.0.json',JSON.stringify(report,null,2)+'\n');

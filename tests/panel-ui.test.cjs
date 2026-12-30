@@ -6,7 +6,7 @@ const html = fs.readFileSync('src/hosts/panel/panel.html', 'utf8').replace('/* M
 function element() { return { isConnected: true, value: '', disabled: false, textContent: '', hidden: false, children: [], attributes: {}, style: {setProperty(){}},
   setAttribute(key, value) { this.attributes[key] = value; }, append(...nodes) { for (const n of nodes) n.parentNode = this; this.children.push(...nodes); }, replaceChildren(...nodes) { for (const n of nodes) n.parentNode = this; this.children = nodes; },
   replaceWith(next) { const p = this.parentNode, i = p ? p.children.indexOf(this) : -1; if (i >= 0) { p.children[i] = next; next.parentNode = p; } }, focus() {} }; }
-async function panel(handler, storage = new Map(), globals = {}) {
+async function panel(handler, storage = new Map(), globals = {}, { displayMode = 'fullscreen', requestDisplayMode } = {}) {
   // Timers of ten seconds or more (deployment and release checks, the icon re-check, login notices) are captured for
   // the test to fire, and a fired one is no longer pending; shorter ones run for real.
   const scheduled = [];
@@ -16,10 +16,11 @@ async function panel(handler, storage = new Map(), globals = {}) {
   const listeners = new Map(), requests = [], styles = new Map();
   const receive = data => listeners.get('message')({ source: parent, data: { jsonrpc: '2.0', ...data } });
   const parent = { postMessage(message) {
-    requests.push(message); if (!message.id) return;
+    requests.push(message); if (!message.id || !message.method) return;
     void (async () => {
       try {
-        const result = message.method === 'ui/initialize' ? { hostContext: { theme: 'dark', styles: { variables: { '--color-background-primary': '#212121' } } } }
+        const result = message.method === 'ui/initialize' ? { hostContext: { ...(displayMode ? { displayMode } : {}), theme: 'dark', styles: { variables: { '--color-background-primary': '#212121' } } } }
+          : message.method === 'ui/request-display-mode' ? await requestDisplayMode(message.params.mode)
           : { structuredContent: { ...await handler(message.params.name, message.params.arguments), build: { panelId: 'test-build' } } };
         receive({ id: message.id, result });
       } catch (error) { receive({ id: message.id, result: { isError: true, structuredContent: { error: { code: error.code, message: error.message } } } }); }
@@ -31,12 +32,128 @@ async function panel(handler, storage = new Map(), globals = {}) {
   const localStorage = {getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)};
   await vm.runInNewContext('(async()=>{' + html.match(/<script type="module">([\s\S]*?)<\/script>/)[1] + '})()', { document, window: {}, parent, localStorage, addEventListener: (name, fn) => listeners.set(name, fn), setTimeout: schedule, clearTimeout: cancel, crypto: require('node:crypto'), ...globals });
   const visibility = state => { document.visibilityState = state; documentListeners.get('visibilitychange')?.(); };
-  return { el: id => els.get(id), requests, receive, document, styles, scheduled, visibility, pendingRechecks: () => scheduled.filter(t => !t.cleared) };
+  return { el: id => els.get(id), requests, receive, document, styles, scheduled, visibility, pagehide: () => listeners.get('pagehide')(), pendingRechecks: () => scheduled.filter(t => !t.cleared) };
 }
 const account = { authenticated: true, username: 'Analyst', source: 'machine', checked: true, backend: 'https://example.test' };
 const status = { account, contextId: 'context', environments: [{ uid: 'env-a', name: 'Research' }, { uid: 'env-b', name: 'Sandbox' }] };
 const page = name => ({ count: 1, limit: 20, semantic: false, results: [{ uid: name, name, description: '<img src=x onerror=alert(1)>', responseKinds: ['message'], defaults: {} }] });
 const flatten = el => [el.textContent, ...el.children.map(flatten)].join(' ');
+
+test('closing a fullscreen Agents view hides the directory and asks Codex to dismiss the view once', async () => {
+  const calls = [];
+  const ui = await panel(async name => {
+    calls.push(name);
+    return name === 'mainsequence_open' ? { ...status, selectedEnvironmentUid: 'env-a' } : page('Example agent');
+  });
+  assert.match(flatten(ui.el('results')), /Example agent/);
+  ui.el('inline-card').offsetHeight = 56;
+  const close = () => ui.receive({ method: 'ui/notifications/host-context-changed', params: { displayMode: 'inline' } });
+  close(); close();
+  assert.equal(ui.el('panel').hidden, true);
+  assert.equal(ui.el('inline-card').hidden, false, 'a host that keeps the card gets only the compact launcher');
+  assert.deepEqual(ui.requests.filter(r => r.method === 'ui/notifications/size-changed').map(r => r.params.height), [56]);
+  assert.equal(ui.requests.filter(r => r.method === 'ui/notifications/request-teardown').length, 1);
+  ui.receive({ method: 'ui/resource-teardown', id: 8, params: {} });
+  assert.equal(ui.requests.at(-1).id, 8);
+  assert.equal(ui.el('inline-card').hidden, true);
+  assert.equal(ui.pendingRechecks().length, 0);
+  ui.receive({ method: 'ui/notifications/host-context-changed', params: { displayMode: 'fullscreen' } });
+  ui.visibility('visible');
+  assert.equal(ui.el('panel').hidden, true);
+  assert.deepEqual(calls, ['mainsequence_plugin', 'mainsequence_open', 'mainsequence_discover']);
+});
+
+test('a newly mounted card without a display mode never exposes the account or starts a session', async () => {
+  const calls = [];
+  const ui = await panel(async name => { calls.push(name); return status; }, new Map(), {}, { displayMode: null });
+  assert.equal(ui.el('panel').hidden, true);
+  assert.equal(ui.el('inline-card').hidden, false);
+  assert.deepEqual(calls, []);
+  assert.ok(!ui.requests.some(r => r.method === 'ui/notifications/request-teardown'));
+});
+
+test('teardown and pagehide hide a fullscreen panel even without an inline transition', async () => {
+  for (const close of [ui => ui.receive({ method: 'ui/resource-teardown', id: 1 }), ui => ui.pagehide()]) {
+    const ui = await panel(async () => status);
+    assert.equal(ui.el('panel').hidden, false);
+    close(ui);
+    assert.equal(ui.el('panel').hidden, true);
+    assert.equal(ui.el('inline-card').hidden, true);
+  }
+});
+
+test('collapsing with an unsent message keeps the draft for re-expansion', async () => {
+  const ui = await panel(async () => status);
+  ui.el('message').value = 'Unsent draft';
+  const mode = displayMode => ui.receive({ method: 'ui/notifications/host-context-changed', params: { displayMode } });
+  mode('inline');
+  assert.equal(ui.el('panel').hidden, true);
+  assert.ok(!ui.requests.some(r => r.method === 'ui/notifications/request-teardown'));
+  mode('fullscreen');
+  assert.equal(ui.el('message').value, 'Unsent draft');
+});
+
+test('restoring inline cards is idle, and one explicit expansion starts just one panel', async () => {
+  const calls = [], modes = [];
+  let grant;
+  const host = { displayMode: 'inline', requestDisplayMode(mode) { modes.push(mode); return new Promise(resolve => { grant = resolve; }); } };
+  const cards = await Promise.all(Array.from({ length: 5 }, () => panel(async name => {
+    calls.push(name);
+    return name === 'mainsequence_open' ? status : {};
+  }, new Map(), {}, host)));
+  for (const card of cards) {
+    assert.deepEqual([...card.requests[0].params.appCapabilities.availableDisplayModes], ['fullscreen']);
+    assert.equal(card.el('panel').hidden, true);
+    assert.equal(card.el('inline-card').hidden, false);
+    card.receive({ method: 'ui/notifications/host-context-changed', params: { theme: 'dark' } });
+    card.visibility('visible');
+  }
+  assert.deepEqual(calls, []);
+  assert.deepEqual(modes, []);
+  const ui = cards[0], expand = ui.el('expand-panel');
+  const opening = expand.onclick();
+  await expand.onclick();
+  assert.deepEqual(modes, ['fullscreen']);
+  const change = displayMode => ui.receive({ method: 'ui/notifications/host-context-changed', params: { displayMode } });
+  change('fullscreen');
+  change('inline');
+  grant({ mode: 'fullscreen' });
+  await opening;
+  assert.equal(ui.el('panel').hidden, true, 'a late reply cannot undo a more recent collapse');
+  change('fullscreen');
+  change('fullscreen');
+  assert.equal(ui.el('panel').hidden, false);
+  assert.equal(ui.el('inline-card').hidden, true);
+  assert.equal(ui.el('account').textContent, 'Analyst');
+  assert.deepEqual(calls, ['mainsequence_plugin', 'mainsequence_open']);
+  assert.deepEqual(modes, ['fullscreen']);
+});
+
+test('a refused expansion stays idle, then an explicit retry can expand without a notification', async () => {
+  const calls = [];
+  let attempts = 0;
+  const ui = await panel(async name => { calls.push(name); return name === 'mainsequence_open' ? status : {}; }, new Map(), {},
+    { displayMode: 'inline', requestDisplayMode: () => ({ mode: ++attempts === 1 ? 'inline' : 'fullscreen' }) });
+  await ui.el('expand-panel').onclick();
+  assert.equal(ui.el('panel').hidden, true);
+  assert.match(ui.el('expand-notice').textContent, /expand/);
+  assert.deepEqual(calls, []);
+  await ui.el('expand-panel').onclick();
+  assert.equal(ui.el('panel').hidden, false);
+  assert.deepEqual(calls, ['mainsequence_plugin', 'mainsequence_open']);
+});
+
+test('fullscreen startup and repeated account refreshes never invoke the panel launcher', async () => {
+  const calls = [];
+  const ui = await panel(async name => {
+    calls.push(name);
+    return name === 'mainsequence_open' ? { account: { authenticated: false }, environments: [], contextId: null } : {};
+  }, new Map(), {}, { displayMode: 'fullscreen' });
+  await ui.el('refresh').onclick();
+  await ui.el('refresh').onclick();
+  assert.deepEqual(calls, ['mainsequence_plugin', 'mainsequence_open', 'mainsequence_open', 'mainsequence_open']);
+  assert.equal(ui.requests.some(r => r.method === 'ui/request-display-mode'), false);
+});
 
 test('theme changes, safe text, explicit environment selection, read-only bridge', async () => {
   const ui = await panel(async (name,args) => name === 'mainsequence_open' ? status : args.view === 'agent' ? {agent:page('Analyst').results[0]} : page('Analyst'));

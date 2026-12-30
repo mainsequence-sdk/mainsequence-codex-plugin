@@ -23,16 +23,18 @@ try {
   let server;
   for (let i = 0; i < 40; i++) {
     server = (await client.request('mcpServerStatus/list', { threadId: thread })).data.find(s => s.pluginId === pluginId);
-    if (server && Object.values(server.tools).some(t => t.name === 'mainsequence_open')) break;
+    if (server && Object.values(server.tools).some(t => t.name === 'mainsequence_open_panel')) break;
     if (server?.runtimeStatus === 'failed') throw new Error('MCP server failed to start');
     await new Promise(resolve => setTimeout(resolve, 250));
   }
   assert.ok(server, 'Codex discovers the packaged server');
   const tools = Object.values(server.tools);
-  assert.deepEqual(tools.map(t => t.name).sort(), ['mainsequence_agent_request', 'mainsequence_agent_status', 'mainsequence_call_tool', 'mainsequence_connection', 'mainsequence_discover', 'mainsequence_open', 'mainsequence_stage_message', 'mainsequence_submission', 'mainsequence_tools', 'mainsequence_view','mainsequence_agent_task','mainsequence_workspace','mainsequence_action','mainsequence_operations','mainsequence_settings','mainsequence_agent_prepare','mainsequence_plugin'].sort());
+  assert.deepEqual(tools.map(t => t.name).sort(), ['mainsequence_agent_request', 'mainsequence_agent_status', 'mainsequence_call_tool', 'mainsequence_connection', 'mainsequence_discover', 'mainsequence_open', 'mainsequence_stage_message', 'mainsequence_submission', 'mainsequence_tools', 'mainsequence_view','mainsequence_agent_task','mainsequence_workspace','mainsequence_action','mainsequence_operations','mainsequence_settings','mainsequence_agent_prepare','mainsequence_plugin','mainsequence_onboarding','mainsequence_onboarding_step','mainsequence_open_panel'].sort());
   assert.equal(tools.find(t => t.name === 'mainsequence_agent_request').annotations.readOnlyHint, false);
   assert.equal(tools.find(t => t.name === 'mainsequence_agent_status').annotations.readOnlyHint, true);
-  const opener = tools.find(t => t.name === 'mainsequence_open');
+  const launchers = tools.filter(t => t._meta?.ui?.resourceUri);
+  assert.deepEqual(launchers.map(t => t.name), ['mainsequence_open_panel']);
+  const [opener] = launchers;
   assert.ok(opener._meta.ui.resourceUri.startsWith(`ui://mainsequence/panel-${version}-`));
   assert.match(opener._meta.ui.resourceUri, /-[a-f0-9]{16}\.html$/);
   const rejected = await client.request('mcpServer/tool/call', { threadId: thread, server: server.name, tool: 'mainsequence_discover', arguments: { contextId: 'expired', environmentUid: '10000000-0000-4000-8000-000000000001', catalog: 'agents' } });

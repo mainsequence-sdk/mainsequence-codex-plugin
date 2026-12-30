@@ -20,9 +20,11 @@ module.exports = async function checkPanel(installed, env, { published = false }
   try {
     await rpc('initialize', { protocolVersion: '2025-11-25', clientInfo: { name: 'package-check', version: '1' }, capabilities: {} });
     const { tools } = await rpc('tools/list');
-    // This build lists exactly its 19 tools; a published build lists those of its own release, which may be fewer.
-    if ((!published && tools.length !== 19) || !tools.slice(0, 3).every(tool => tool.annotations.readOnlyHint) || tools[4].annotations.readOnlyHint) throw new Error('Expected discovery and durable agent delivery tools');
-    const uri = tools.find(tool => tool.name === 'mainsequence_open')?._meta?.ui?.resourceUri;
+    // Older published builds linked the panel to the account read itself.
+    if ((!published && tools.length !== 20) || !tools.slice(0, 3).every(tool => tool.annotations.readOnlyHint) || tools[4].annotations.readOnlyHint) throw new Error('Expected discovery and durable agent delivery tools');
+    const launchers = tools.filter(tool => tool._meta?.ui?.resourceUri);
+    if (launchers.length !== 1 || (!published && launchers[0].name !== 'mainsequence_open_panel')) throw new Error('Expected a single dedicated panel launcher');
+    const uri = launchers[0]._meta.ui.resourceUri;
     const { contents } = await rpc('resources/read', { uri });
     if (!contents[0].text.includes('const BUILD =') || !contents[0].text.includes('"panelId":')) throw new Error('The panel must contain immutable build metadata');
     if (contents[0].mimeType !== 'text/html;profile=mcp-app') throw new Error('Invalid panel MIME type');
