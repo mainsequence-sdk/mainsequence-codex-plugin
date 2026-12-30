@@ -143,14 +143,16 @@ change it.
 - **Code.** Your account's repositories and the local copies under your repositories
   folder. **Set up** clones a repository into
   `<folder>/<organization>/code-repositories/<name>-<uid>` with its deploy key and writes
-  an endpoint-only `.env`, optionally installing dependencies. A copy in
+  an endpoint-only `.env`, optionally installing dependencies. It shows the full path and
+  asks before it changes anything. A copy in
   `<folder>/<organization>/projects/` is listed and used where it is. A local repository
   offers status, dependency sync and install, SDK update, instructions and skills updates,
   legacy credential cleanup, a Docker build preview, a devcontainer preview, and a
   confirmed delete.
 - **Projects.** The environment's MainSequence projects with their repository branches.
-  **Set up project locally** prepares every member branch in its own checkout and hands
-  the workspace to Codex, with a project `AGENTS.md`.
+  **Set up locally** first lists every folder it will use, by its full path, and whether
+  each is there already; once you confirm, it prepares every member branch in its own
+  checkout and hands the workspace to Codex, with a project `AGENTS.md`.
 - **Releases.** The deployment history of the environment's APIs, agents and static
   sites, as in Command Center: one row per deployment, newest first, with repository,
   release, branch, commit, date and time, state, stages, duration and source. No workflow

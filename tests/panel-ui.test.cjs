@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const html = fs.readFileSync('src/hosts/panel/panel.html', 'utf8').replace('/* MAINSEQUENCE_PANEL_BUILD */ null', JSON.stringify({ version: 'test', panelId: 'test-build' }));
-function element() { return { value: '', disabled: false, textContent: '', hidden: false, children: [], attributes: {}, style: {setProperty(){}},
+function element() { return { isConnected: true, value: '', disabled: false, textContent: '', hidden: false, children: [], attributes: {}, style: {setProperty(){}},
   setAttribute(key, value) { this.attributes[key] = value; }, append(...nodes) { for (const n of nodes) n.parentNode = this; this.children.push(...nodes); }, replaceChildren(...nodes) { for (const n of nodes) n.parentNode = this; this.children = nodes; },
   replaceWith(next) { const p = this.parentNode, i = p ? p.children.indexOf(this) : -1; if (i >= 0) { p.children[i] = next; next.parentNode = p; } }, focus() {} }; }
 async function panel(handler, storage = new Map(), globals = {}) {
@@ -141,7 +141,7 @@ test('Tools starts with saved connections; adding an MCP requires an explicit sc
 });
 
 const walk = el => [el, ...el.children.flatMap(walk)];
-const button = (ui, root, text) => walk(ui.el(root)).find(e => e.textContent === text);
+const button = (ui, root, text) => walk(ui.el(root)).find(e => e.textContent === text && e.onclick);
 test('failed MCP calls display the remote error and uncertainty and cannot be replayed from the confirmation',async()=>{
   let calls=0;
   const ui=await panel(async(name,args)=>{
@@ -290,15 +290,46 @@ test('a connection review cannot mutate a different environment after navigation
  ui.el('environment').value='env-a';await ui.el('tools-tab').onclick();button(ui,'results','Disconnect').onclick();const confirm=button(ui,'confirmation','Confirm');
  ui.el('environment').value='env-b';await ui.el('environment').onchange();await confirm.onclick();assert.equal(calls,0);
 });
+const folder='/tmp/repos/fixture/code-repositories/library-repo';
+const setupPlan=(title,value,note='')=>({title,folder:value,note,facts:[{label:'Branch',value:'main'},{label:'Folder',value,note:'New clone'}]});
+async function setupPanel(plans){const calls=[];const ui=await panel(async(name,args)=>{calls.push({name,args});
+  if(name==='mainsequence_open')return status;
+  if(name==='mainsequence_settings')return {preferences:{backend:account.backend,baseDir:'/tmp/repos',commandCenterUrl:''},runtime:{capabilities:{}}};
+  if(name==='mainsequence_operations')return args.action==='get'?{operation:{id:'op',action:'setup',context:'repo',status:'success',progress:'setup completed.',result:{status:'success',summary:'setup completed.',data:{root:folder}}}}:{operations:[]};
+  if(name==='mainsequence_action')return {operation:{id:'op',action:args.action,context:'repo',status:'running',progress:'Starting…'}};
+  if(name==='mainsequence_workspace')return args.action==='local-context'?{preferences:{baseDir:'/tmp/repos'},local:{status:'success',data:{items:[]}},organization:'fixture'}:{result:plans(args)};
+  if(args.view==='repositories')return {results:[{uid:'repo',code_repository_name:'Library',primary_language:'python',branches:[{repository_branch:'main'},{repository_branch:'next'}]}]};
+  if(args.view==='projects')return {results:[{uid:'project',name:'Ontology',description:'',code_repository_branch_uids:['b']}],count:1,limit:20};
+  if(args.view==='project')return {project:{uid:'project',name:'Ontology',description:''},branches:[{uid:'b',code_repository_name:'Library',repository_branch:'main',is_initialized:true}]};
+  return {results:[],count:0};
+ });ui.el('environment').value='env-a';await ui.el('environment').onchange();return {ui,calls,actions:()=>calls.filter(c=>c.name==='mainsequence_action')};}
+test('setting a repository up shows the full path of its folder on the page and in the confirmation, before anything runs',async()=>{
+ const {ui,calls,actions}=await setupPanel(args=>({status:'success',summary:'',data:setupPlan('Set up Library locally',folder)}));
+ await ui.el('code-tab').onclick();await button(ui,'results','Set up').onclick();assert.ok(flatten(ui.el('results')).includes(folder),'the page names the whole path');
+ await button(ui,'results','Set up locally').onclick();
+ const asked=flatten(ui.el('confirmation'));assert.match(asked,/Set up Library locally/);assert.ok(asked.includes(folder));assert.match(asked,/Folder · New clone/);assert.equal(actions().length,0);
+ const plan=calls.filter(c=>c.args?.action==='setup-plan').at(-1).args.input;
+ await button(ui,'confirmation','Confirm').onclick();assert.equal(actions().length,1);assert.equal(actions()[0].args.action,'setup');
+ assert.deepEqual({...actions()[0].args.input},{...plan},'what runs is what was shown');assert.deepEqual({...plan},{repositoryUid:'repo',branch:'main',baseDir:'/tmp/repos',install:false});
+ await new Promise(r=>setTimeout(r,1100));assert.match(flatten(ui.el('results')),/Open local repository/);
+});
+test('a project setup lists every folder, and a setup that cannot run says why with nothing to confirm',async()=>{
+ const refused='Commit or stash changes in /tmp/repos/x before switching its branch.';let ok=true;const workspace='/tmp/repos/fixture/organization-projects/ontology-project/Ontology';
+ const {ui,actions}=await setupPanel(()=>ok?{status:'success',summary:'',data:setupPlan('Set up Ontology locally',workspace,'Your changes in existing folders are kept.')}:{status:'failure',summary:refused,error:{code:'INVALID_REQUEST',message:refused}});
+ await ui.el('projects-tab').onclick();await button(ui,'results','Ontology').onclick();await button(ui,'results','Set up locally').onclick();
+ const asked=flatten(ui.el('confirmation'));assert.ok(asked.includes(workspace));assert.match(asked,/changes in existing folders are kept/);
+ ok=false;await button(ui,'results','Set up locally').onclick();
+ const said=flatten(ui.el('confirmation'));assert.ok(said.includes(refused));assert.match(said,/Close/);assert.doesNotMatch(said,/Confirm/);assert.equal(actions().length,0);
+});
 test('Code and Settings expose setup, shared preferences and account actions',async()=>{
  const ui=await panel(async(name,args)=>{
   if(name==='mainsequence_open')return status;
   if(name==='mainsequence_settings')return {preferences:{backend:account.backend,baseDir:'/tmp/repos',commandCenterUrl:''},runtime:{nodeVersion:'22',platform:'fixture',capabilities:{}}};
-  if(name==='mainsequence_workspace')return {preferences:{baseDir:'/tmp/repos'},local:{status:'success',data:{items:[]}},pluginWorkspace:'/tmp/current',organization:'fixture'};
+  if(name==='mainsequence_workspace')return args.action==='setup-plan'?{result:{status:'success',summary:'',data:setupPlan('Set up Library locally',folder)}}:{preferences:{baseDir:'/tmp/repos'},local:{status:'success',data:{items:[]}},pluginWorkspace:'/tmp/current',organization:'fixture'};
   if(args.view==='repositories')return {results:[{uid:'repo',code_repository_name:'Library',primary_language:'python',branches:[{repository_branch:'main'}]}]};
   return {results:[],count:0};
  });
- ui.el('environment').value='env-a';await ui.el('environment').onchange();await ui.el('code-tab').onclick();assert.match(flatten(ui.el('results')),/Set up/);await button(ui,'results','Set up').onclick();assert.match(flatten(ui.el('results')),/Install dependencies after setup/);assert.match(flatten(ui.el('results')),/\/tmp\/repos/);
+ ui.el('environment').value='env-a';await ui.el('environment').onchange();await ui.el('code-tab').onclick();assert.match(flatten(ui.el('results')),/Set up/);await button(ui,'results','Set up').onclick();assert.match(flatten(ui.el('results')),/Install dependencies after setup/);assert.ok(flatten(ui.el('results')).includes(folder));
  await ui.el('settings-tab').onclick();assert.match(flatten(ui.el('results')),/Save settings/);assert.match(flatten(ui.el('results')),/Renew session/);assert.match(flatten(ui.el('results')),/Sign out/);
 });
 
