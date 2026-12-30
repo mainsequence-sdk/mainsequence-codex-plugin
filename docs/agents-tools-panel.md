@@ -23,8 +23,8 @@ stay unchanged. No probe or custom Codex build is shipped.
 
 ## What the plugin exposes automatically
 
-Enabling MainSequence registers the plugin's bundled `mainsequence` MCP server and its 19
-integration tools (16 model-visible and three app-only: the submission acknowledgement, the
+Enabling MainSequence registers the plugin's bundled `mainsequence` MCP server and its 20
+integration tools (17 model-visible and three app-only: the submission acknowledgement, the
 plugin update and the onboarding step actions), plus one
 `ms_<tool>_<hash>` tool for every tool of every saved project MCP connection, named and
 bound exactly as the Claude Desktop plugin names and binds them. Those tools use the
@@ -120,7 +120,8 @@ exactly-once delivery.
 
 ## Use
 
-Open MainSequence and expand its app card. Choose an environment. **Talk** prepares the
+Ask Codex to open MainSequence. If a chat shows a compact card, select **Open MainSequence**
+to expand it. Choose an environment. **Talk** prepares the
 agent without an introductory send. Examples only fill a draft. **Send in Codex** saves
 an immutable request before queuing its native relay; **Draft** prepares the native input.
 Use **Messages and recovery** on the same request after interruption. **Activity** offers
@@ -179,7 +180,8 @@ updates the plugin.
 
 | MCP tool | Public devtools operations |
 | --- | --- |
-| `mainsequence_open` | `auth-status`, verified `auth-status`, `mcp-environments` |
+| `mainsequence_open` | Data only. Returns the account, environments, context ID and registered tools using `auth-status`, verified `auth-status` and `mcp-environments` |
+| `mainsequence_open_panel` | Shows the panel on explicit request. Only this tool links to the UI resource |
 | `mainsequence_discover` | `agents-list`, or `mcp-discover` with `enrichNames: true` plus `mcp-list` with `readOnly: true`; all use `expectedAccount` |
 | `mainsequence_tools` | Fresh `mcp-tools` for a discovered or saved release, using `expectedAccount` |
 | `mainsequence_view` | Agent details/assets, saved connections, projects, repository discovery and shared preferences |
@@ -209,6 +211,16 @@ them. Public typed results replace host-side backend response parsing. Devtools 
 actual request and retry credentials to the selected account; the plugin keeps local
 backend-change checks, context IDs and late-view rejection. No private package imports or
 independent MainSequence HTTP client exist in the plugin.
+
+The panel requests fullscreen in the resource metadata and during initialization. It waits
+for fullscreen before showing the account or loading the directory. Restored inline cards
+and cards with no reported display mode show only an expand button.
+
+When Codex returns the expanded view to chat, the panel hides its contents immediately
+and reports the button's height. It asks Codex to dismiss the view once, unless the person
+has edited a field or is sending a message. Codex controls whether the card remains in
+the conversation. Expanding a retained card reuses the loaded view. Both startup and
+refresh use the same data-only `mainsequence_open` that chat uses for context reads.
 
 The UI uses the public MCP Apps JSON-RPC bridge. All colors, typography and radii prefer
 host CSS variables, with neutral light/dark fallbacks. Data is rendered as text, including

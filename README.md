@@ -89,6 +89,9 @@ codex plugin add mainsequence@mainsequence
 Ask Codex to **open MainSequence**. The panel has **Home, Code, Releases, Projects, Agents,
 Tools, Activity** and **Settings**.
 
+Account checks, searches and tool calls work directly in chat without opening the panel.
+If Codex shows an **Open MainSequence** button in a chat card, select it to expand the panel.
+
 1. In **Settings**, choose **Sign in with browser**. The hosted MainSequence login opens in
    your browser; account creation is part of that flow. The session is saved in your
    operating system's credential store (the login Keychain on macOS, Secret Service on

@@ -11,7 +11,7 @@ let theme='dark';const frame=document.getElementById('panel');
 const context=()=>({theme,styles:{variables:{'--color-background-primary':theme==='dark'?'#181818':'#ffffff','--color-background-secondary':theme==='dark'?'#242424':'#f5f5f5','--color-text-primary':theme==='dark'?'#eeeeee':'#242424','--color-text-secondary':theme==='dark'?'#aaaaaa':'#666666','--color-border-secondary':theme==='dark'?'#353535':'#e5e5e5','--font-sans':'-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif'}}});
 document.getElementById('theme').onclick=()=>{theme=theme==='dark'?'light':'dark';document.getElementById('theme').textContent=theme==='dark'?'Light theme':'Dark theme';frame.contentWindow.postMessage({jsonrpc:'2.0',method:'ui/notifications/host-context-changed',params:context()},location.origin);};
 addEventListener('message',e=>{if(e.source!==frame.contentWindow||!e.data.id)return;const msg=e.data;let result;
-if(msg.method==='ui/initialize')result={hostContext:context()};
+if(msg.method==='ui/initialize')result={hostContext:{...context(), displayMode:'fullscreen'}};
 else if(msg.method==='tools/call'){
  const a=msg.params.arguments||{}, data=snapshot.environments[a.environmentUid]||{};let value;
  if(msg.params.name==='mainsequence_open')value=snapshot.status;

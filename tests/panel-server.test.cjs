@@ -46,7 +46,15 @@ test('detached packaged MCP server: tools, immutable UI, validation, no startup 
   assert.equal(init.result.capabilities.tools.listChanged, true);
   assert.match(init.result.instructions, /ms_\* tools/);
   const listed = (await rpc('tools/list')).result.tools;
-  assert.deepEqual(listed.map(tool => tool.name), ['mainsequence_open', 'mainsequence_discover', 'mainsequence_tools', 'mainsequence_stage_message', 'mainsequence_agent_request', 'mainsequence_agent_status', 'mainsequence_submission', 'mainsequence_view', 'mainsequence_connection', 'mainsequence_call_tool','mainsequence_agent_task','mainsequence_workspace','mainsequence_action','mainsequence_operations','mainsequence_settings','mainsequence_agent_prepare', 'mainsequence_onboarding', 'mainsequence_onboarding_step', 'mainsequence_plugin', registered]);
+  // Every context read (including the panel's own startup and refresh) used to point back to the panel.
+  const launchers = listed.filter(tool => tool._meta?.ui?.resourceUri);
+  assert.deepEqual(launchers.map(tool => tool.name), ['mainsequence_open_panel']);
+  assert.equal(listed.find(tool => tool.name === 'mainsequence_open')._meta, undefined);
+  assert.equal(launchers[0]._meta['openai/ui'].preferredModelDisplayMode, 'fullscreen');
+  assert.deepEqual(launchers[0]._meta['openai/ui'].entrypoints, [{ type: 'global' }, { type: 'thread' }]);
+  const launch = (await rpc('tools/call', { name: 'mainsequence_open_panel', arguments: {} })).result;
+  assert.deepEqual(launch.structuredContent, { panel: 'MainSequence' }, 'opening the view does not read the account a second time');
+  assert.deepEqual(listed.map(tool => tool.name), ['mainsequence_open', 'mainsequence_discover', 'mainsequence_tools', 'mainsequence_stage_message', 'mainsequence_agent_request', 'mainsequence_agent_status', 'mainsequence_submission', 'mainsequence_view', 'mainsequence_connection', 'mainsequence_call_tool','mainsequence_agent_task','mainsequence_workspace','mainsequence_action','mainsequence_operations','mainsequence_settings','mainsequence_agent_prepare', 'mainsequence_onboarding', 'mainsequence_onboarding_step', 'mainsequence_plugin', 'mainsequence_open_panel', registered]);
   // The model reads the onboarding checklist; acting on a step is the person's press in the panel.
   const onboardingRead = listed.find(tool => tool.name === 'mainsequence_onboarding'), onboardingStep = listed.find(tool => tool.name === 'mainsequence_onboarding_step');
   assert.deepEqual([onboardingRead.annotations.readOnlyHint, onboardingRead._meta], [true, undefined]);
@@ -87,10 +95,12 @@ test('detached packaged MCP server: tools, immutable UI, validation, no startup 
   assert.equal(unauthenticated.content[0].type, 'text'); assert.equal(JSON.parse(unauthenticated.content[0].text).error.code, unauthenticated.structuredContent.error.code);
   const unknownArgument = (await rpc('tools/call', { name: 'mainsequence_view', arguments: { contextId: 'x', environmentUid: 'y', view: 'connections', nonsense: 1 } })).result;
   assert.match(unknownArgument.structuredContent.error.message, /does not accept "nonsense"\. Accepted: contextId, environmentUid, view/);
-  const uri = listed[0]._meta.ui.resourceUri;
+  const uri = launchers[0]._meta.ui.resourceUri;
   const before = (await rpc('resources/read', { uri })).result.contents[0];
   assert.equal(before.mimeType, 'text/html;profile=mcp-app');
   assert.deepEqual(before._meta.ui.csp, { connectDomains: [], resourceDomains: [] });
+  assert.deepEqual(before._meta.ui.availableDisplayModes, ['fullscreen']);
+  assert.deepEqual(before._meta['openai/ui'].availableDisplayModes, ['fullscreen']);
   assert.match(before.text, /--color-background-primary/); assert.match(before.text, /"panelId":"[a-f0-9]{64}"/);
   await fsp.appendFile(path.join(installed, 'dist/hosts/panel/panel.html'), '<!-- changed after startup -->');
   assert.equal((await rpc('resources/read', { uri })).result.contents[0].text, before.text);

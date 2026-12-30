@@ -10,7 +10,11 @@
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 4px}.chips button{min-height:26px;padding:2px 10px;font-size:12px;border-color:var(--border);color:var(--muted)}.chips button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:transparent}.badge{display:inline-block;font-size:11px;line-height:16px;padding:0 6px;border:1px solid var(--border);border-radius:999px;color:var(--muted);white-space:nowrap;font-weight:400}.badge[class*=tone-]{border-color:currentColor}.dots{display:inline-flex;gap:3px;align-items:center;min-height:12px}.dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}.tone-ok{color:var(--color-text-success,light-dark(#16803d,#40c977))}.tone-bad{color:var(--color-text-danger,light-dark(#b42318,#ff6764))}.tone-off{color:var(--color-text-tertiary,light-dark(#9a9a9a,#6f6f6f))}.tone-live{color:var(--color-text-info,light-dark(#0969da,#4493f8))}.tone-warn{color:var(--color-text-warning,light-dark(#9a6700,#e3b341))}.release-end{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;align-self:flex-start;padding-top:5px}.watch-note:empty{display:none}
 .tutorial summary{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0;color:inherit;font-size:inherit;list-style:none}.tutorial summary::-webkit-details-marker{display:none}.tutorial summary .caption::after{content:' \25B8'}.tutorial[open] summary .caption::after{content:' \25BE'}.tutorial summary h2{margin:0}.tutorial h4{margin:12px 0 0;font-size:12px;font-weight:600;color:var(--muted)}.tutorial .place{margin:0 0 2px;font-size:12px;font-weight:600;color:var(--color-text-info,light-dark(#0969da,#4493f8))}.tutorial-step[aria-current=step] h3{font-weight:700}.tutorial-step .row.wrap{margin-top:6px;gap:6px}
 </style></head><body>
-<main class="shell">
+<div id="inline-card" class="row content" hidden>
+<button id="expand-panel" class="primary" type="button">Open MainSequence</button>
+<span id="expand-notice" class="muted" role="status"></span>
+</div>
+<main id="panel" class="shell" hidden>
 <header class="header">
 <div class="row between"><div class="row brand"><span id="brand-mark" class="brand-mark" aria-hidden="true"></span><h1>MainSequence</h1><span id="plugin-version" class="version"></span><span id="plugin-release" class="row release" aria-live="polite"></span></div></div>
 <div class="row account-row"><span id="account" class="account-name">Connecting…</span><select id="environment" aria-label="Environment" disabled><option value="">Choose environment</option></select><div class="row utility"><button id="activity-tab" class="plain muted" aria-label="Activity">Activity</button><button id="settings-tab" class="plain muted" aria-label="Settings">Settings</button></div></div>
@@ -77,6 +81,7 @@ function watchIcons(run, load) {
   clearTimeout(iconWatch);
   iconWatch = setTimeout(async () => {
     if (!connected || run !== generation || iconChecks >= ICON_RECHECK_LIMIT) return;
+    if ($('panel').hidden) return watchIcons(run, load);
     iconChecks++;
     try {
       const current = await load();
@@ -100,6 +105,7 @@ function accountIndicator(label,status='pending') {
   account.setAttribute('title',description);account.setAttribute('aria-label',description+': '+label);
 }
 function rpc(method, params = {}) {
+  if (closed) return Promise.reject(new Error('The panel closed.'));
   const id = ++sequence;
   return new Promise((resolve, reject) => { const timeout = setTimeout(() => { pending.delete(id); reject(new Error('Codex did not respond. Refresh to try again.')); }, 125000); pending.set(id, { resolve, reject, timeout }); parent.postMessage({ jsonrpc: '2.0', id, method, params }, '*'); });
 }
@@ -361,7 +367,7 @@ const SOURCES = { repository_event: 'Repository event', manual: 'Manual', create
 const WINDOWS = [[1, '1 day'], [7, '7 days'], [30, '30 days'], [90, '90 days']], ACTIVE_RUNS = ['queued', 'running'];
 const windowText = days => days === 1 ? 'the last day' : 'the last ' + days + ' days';
 let watch = null, ageTimer = null, drawAge = null, releaseKind = '', releaseMine = false, releaseDays = 1, folderBranch = null;
-const pageHidden = () => document.visibilityState === 'hidden';
+const pageHidden = () => $('panel').hidden || document.visibilityState === 'hidden';
 const humanize = code => { const text = String(code || '').replace(/_/g, ' ').trim(); return text && text[0].toUpperCase() + text.slice(1); };
 function span(ms) { if (typeof ms !== 'number' || !Number.isFinite(ms)) return '—'; const s = Math.round(ms / 1000), m = Math.floor(s / 60), h = Math.floor(m / 60); return s < 60 ? s + ' s' : m < 60 ? m + ' min' + (s % 60 ? ' ' + s % 60 + ' s' : '') : h + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : ''); }
 function ago(at) { const time = typeof at === 'number' ? at : Date.parse(at); if (!Number.isFinite(time)) return ''; const m = Math.floor((Date.now() - time) / 60000), h = Math.floor(m / 60), d = Math.floor(h / 24); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : h < 24 ? h + ' h ago' : d + (d === 1 ? ' day ago' : ' days ago'); }
@@ -572,21 +578,89 @@ $('send-message').onclick = () => sendMessage(true); $('draft-message').onclick 
 $('close-composer').onclick = () => { clearComposer(); controls(); };
 $('refresh-deliveries').onclick = loadDeliveries;
 
-function teardown() { ++deliveryGeneration; ++generation; connected = false; clearTimeout(iconWatch); clearTimeout(loginTimer); stopWatch(); clearTimeout(ageTimer); for (const p of pending.values()) { clearTimeout(p.timeout); p.reject(new Error('The panel closed.')); } pending.clear(); controls(); }
+// A host can restore old cards inline. Never auto-expand them or start a session
+// for each card. A mode change and the matching RPC reply can arrive in either order.
+let started = false, closed = false, displayRevision = 0;
+// Keep a collapsed view with unsaved edits available for the person to resume.
+document.addEventListener?.('input', event => {
+  if (event.target.matches('input, textarea')) event.target.setAttribute('data-edited', '');
+});
+function onVisible() {
+  if (!connected || pageHidden()) return;
+  if (watch?.due && !watch.busy) void watch.tick();
+  drawAge?.(); tutorialOnReturn();
+}
+async function displayPanel(mode) {
+  if (!connected) return;
+  ++displayRevision;
+  const fullscreen = mode === 'fullscreen', wasHidden = $('panel').hidden, card = $('inline-card');
+  const enteringCard = !fullscreen && card.hidden;
+  card.hidden = fullscreen;
+  $('panel').hidden = !fullscreen;
+  if (!fullscreen) {
+    // Closing a window may put the same iframe back in the transcript. Hide
+    // its contents immediately, even when Codex keeps the surrounding card.
+    if (enteringCard && card.offsetHeight) {
+      parent.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/size-changed', params: { height: card.offsetHeight } }, '*');
+    }
+    const hasDraft = messageBusy || $('message').value || $('panel').querySelector?.('[data-edited]');
+    if (started && !wasHidden && mode === 'inline' && !hasDraft) {
+      parent.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/request-teardown', params: {} }, '*');
+    }
+    return;
+  }
+  $('expand-notice').textContent = '';
+  if (started) { if (wasHidden) onVisible(); return; }
+  started = true;
+  void checkPlugin();
+  await refresh();
+}
+$('expand-panel').onclick = async () => {
+  const button = $('expand-panel'), notice = $('expand-notice');
+  if (!connected || button.disabled || $('inline-card').hidden) return;
+  const revision = displayRevision;
+  button.disabled = true; notice.textContent = '';
+  try {
+    const result = await rpc('ui/request-display-mode', { mode: 'fullscreen' });
+    // A newer mode notification wins, especially if the person already collapsed the panel.
+    if (!connected || revision !== displayRevision) return;
+    if (result?.mode === 'fullscreen') await displayPanel(result.mode);
+    else notice.textContent = 'Use the expand control on this card.';
+  } catch { if (connected && revision === displayRevision) notice.textContent = 'Use the expand control on this card.'; }
+  finally { button.disabled = false; }
+};
+function teardown() {
+  if (closed) return;
+  closed = true; connected = false; ++deliveryGeneration; ++generation;
+  $('panel').hidden = true; $('inline-card').hidden = true;
+  clearTimeout(iconWatch); clearTimeout(loginTimer); stopWatch(); clearTimeout(ageTimer);
+  for (const p of pending.values()) { clearTimeout(p.timeout); p.reject(new Error('The panel closed.')); }
+  pending.clear(); controls();
+}
 addEventListener('message', event => {
   if (event.source !== parent || event.data?.jsonrpc !== '2.0') return;
-  const message = event.data, p = pending.get(message.id);
+  const message = event.data, p = message.method ? undefined : pending.get(message.id);
   if (p) { pending.delete(message.id); clearTimeout(p.timeout); message.error ? p.reject(new Error(message.error.message)) : p.resolve(message.result); return; }
-  if (message.method === 'ui/notifications/host-context-changed') styles(message.params);
+  if (message.method === 'ui/notifications/host-context-changed') {
+    styles(message.params);
+    if (message.params?.displayMode) void displayPanel(message.params.displayMode);
+  }
   if (message.method === 'ui/resource-teardown') { teardown(); parent.postMessage({ jsonrpc: '2.0', id: message.id, result: {} }, '*'); }
 });
 addEventListener('pagehide', teardown);
-document.addEventListener?.('visibilitychange', () => { if (pageHidden()) return; if (watch?.due && !watch.busy) void watch.tick(); drawAge?.(); tutorialOnReturn(); });
+document.addEventListener?.('visibilitychange', onVisible);
 controls(); renderPlugin();
-if (window.parent === window) { $('account').textContent = 'Open MainSequence in Codex'; $('notice').textContent = 'This panel uses the Codex MCP App connection to read your existing devtools session.'; }
+if (window.parent === window) { $('panel').hidden = false; $('account').textContent = 'Open MainSequence in Codex'; $('notice').textContent = 'This panel uses the Codex MCP App connection to read your existing devtools session.'; }
 else try {
-  const initialized = await rpc('ui/initialize', { appInfo: { name: 'mainsequence', version: BUILD?.version || 'preview' }, appCapabilities: {}, protocolVersion: '2026-01-26' });
-  parent.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} }, '*');
-  styles(initialized.hostContext); connected = true; void checkPlugin(); await refresh();
-} catch (error) { failure(error); controls(); }
+  const initialized = await rpc('ui/initialize', { appInfo: { name: 'mainsequence', version: BUILD?.version || 'preview' }, appCapabilities: { availableDisplayModes: ['fullscreen'] }, protocolVersion: '2026-01-26' });
+  if (!closed) {
+    parent.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} }, '*');
+    styles(initialized.hostContext); connected = true; await displayPanel(initialized.hostContext?.displayMode);
+  }
+} catch (error) {
+  if (!closed) {
+    $('inline-card').hidden = false; $('expand-panel').hidden = true;
+    $('expand-notice').textContent = error.message;
+  }
+}
 </script></body></html>

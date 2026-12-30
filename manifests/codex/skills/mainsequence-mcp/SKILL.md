@@ -11,7 +11,8 @@ Saved project connections work immediately and in later conversations; they do n
 
 ## Native tools
 
-- Call `mainsequence_open` once to obtain verified account status, available environments and a contextId. Use the environment selected for the task; reopen if the host reports a changed or expired context.
+- Call `mainsequence_open` once to obtain verified account status, available environments and a contextId without showing a panel. Reuse that context and the selected environment until the host reports a changed or expired context. Get a fresh context with `mainsequence_open`.
+- Use `mainsequence_open_panel` once only when the user explicitly asks to see the MainSequence panel. It is never needed for discovery, account checks, retries or tool calls.
 - Read `mainsequence_view` with view `connections` to use a saved MCP. Discover with `mainsequence_discover` and catalog `tools` only when the requested connection is not saved or the user wants the available directory. Do not rediscover for each call.
 - Connect or disconnect a selected release using `mainsequence_connection` only when requested. Discovery alone does not authorize adding connections.
 - Inspect `mainsequence_tools` for the selected release's names, schemas and annotations. Then call `mainsequence_call_tool` with the structured argument object. Reuse the inspected schema for related calls; explicitly refresh it if needed. Present the returned result in native chat so it remains in conversation context.

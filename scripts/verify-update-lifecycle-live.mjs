@@ -27,7 +27,7 @@ try {
   rpc = rpcProcess(process.execPath, ['./dist/panel-server.js'], { cwd: installed });
   await rpc.request('initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'update-lifecycle-acceptance', version: pkg.version } });
   const tools = (await rpc.request('tools/list')).tools;
-  const uri = tools.find(t => t.name === 'mainsequence_open')._meta.ui.resourceUri;
+  const uri = tools.find(t => t.name === 'mainsequence_open_panel')._meta.ui.resourceUri;
   const original = (await rpc.request('resources/read', { uri })).contents[0].text;
   await fs.rm(installed, { recursive: true, force: true });
   report.packageRemovedWhileRunning = true;
