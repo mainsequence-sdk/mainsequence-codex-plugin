@@ -56,3 +56,13 @@ test('release reads reach devtools as GET requests for the scoped account, and a
   // The call ends with the request's abort, which the MCP server answers as CANCELLED like any stopped request.
   assert.ok(outcome.error?.name==='AbortError'||outcome.error?.code==='CANCELLED'||outcome.value?.result.status==='cancelled',JSON.stringify(outcome.value||{name:outcome.error.name,code:outcome.error.code}));
 });
+test('run-locally is a read that only lists, build-docker-env is an operation, and the Dockerfile actions are gone',async()=>{const f=fixture();
+  assert.equal((await f.call('mainsequence_workspace',{action:'run-locally',input:{root:'/tmp/repository'}})).result.status,'success');
+  assert.deepEqual(f.calls.map(c=>[c.action,c.input]),[['run-locally',{root:'/tmp/repository'}]]);
+  // No key reaches a read: a read never starts anything.
+  await assert.rejects(f.call('mainsequence_workspace',{action:'run-locally',input:{root:'/tmp/repository',key:'daily-prices'}}),/Unsupported workspace arguments/);
+  await assert.rejects(f.call('mainsequence_action',{action:'run-locally',input:{root:'/tmp/repository'}}),/Unsupported workspace action/);
+  await assert.rejects(f.call('mainsequence_workspace',{action:'build-docker-env',input:{root:'/tmp/repository'}}),/Unsupported workspace action/);
+  const accepted=await f.call('mainsequence_action',{action:'build-docker-env',input:{root:'/tmp/repository'}});assert.ok(accepted.operation.id);
+  for(const [name,action] of [['mainsequence_workspace','docker-preview'],['mainsequence_workspace','devcontainer-preview'],['mainsequence_action','docker-build'],['mainsequence_action','devcontainer-write']])await assert.rejects(f.call(name,{action,input:{root:'/tmp/repository'}}),/Unsupported workspace action/);
+  for(const key of ['image','platform','expectedDigest'])await assert.rejects(f.call('mainsequence_action',{action:'build-docker-env',input:{root:'/tmp/repository',[key]:'x'}}),/Unsupported workspace arguments/);});

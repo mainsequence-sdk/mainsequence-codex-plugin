@@ -20,7 +20,7 @@ and Intel), Linux (x64 and arm64) and Windows (x64 and arm64): the plugin's serv
 one executable. A machine without Node.js 22 or newer downloads its program once per
 version (about 30 MB, checked against the SHA-256 pinned in the plugin); a machine with
 Node.js 22 or newer runs the plugin on it and downloads nothing. Repository setup needs Git and SSH; Python repositories need `uv`,
-Vite + React repositories need npm; local image builds need Docker with buildx. The plugin
+Vite + React repositories need npm; **Pull image** and **Run locally** need Docker. The plugin
 runs on macOS, Linux and Windows; on Windows the shared sign-in is kept in Credential Manager.
 
 Install it from a chat, in the Codex desktop app or the CLI. Send:
@@ -147,8 +147,10 @@ change it.
   asks before it changes anything. A copy in
   `<folder>/<organization>/projects/` is listed and used where it is. A local repository
   offers status, dependency sync and install, SDK update, instructions and skills updates,
-  legacy credential cleanup, a Docker build preview, a devcontainer preview, and a
-  confirmed delete.
+  legacy credential cleanup, **Pull image** and **Run locally** for a Python repository
+  (the image the platform runs its code on, and a start of one Job, API, Agent or static
+  site on this computer the way the platform would, before a push), and a confirmed
+  delete.
 - **Projects.** The environment's MainSequence projects with their repository branches.
   **Set up locally** first shows the full path of the project's folder and what goes in it;
   once you confirm, it prepares every member branch in its own
